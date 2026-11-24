@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>suspicion-rt</title>
+<style>
+  :root {
+    --bg: #0e1114; --panel: #161a1f; --panel-2: #1c2128; --line: #2a313a;
+    --text: #e6e9ed; --muted: #8b95a1; --cold: #7d8794; --warm: #f0a020; --hot: #ff4d4d;
+    --ok: #3fb950; --accent: #58a6ff;
+    /* three type sizes, each step >= 1.25x: labels, body, title */
+    --fs-s: 11px; --fs-m: 14px; --fs-l: 18px;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: var(--fs-m); }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 10px 16px;
+           border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  .brand { font-weight: 700; font-size: var(--fs-l); letter-spacing: .3px; }
+  .brand small { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: var(--fs-s); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--muted); border: 0; padding: 7px 12px; cursor: pointer; font: inherit; }
+  .seg button.on { background: var(--accent); color: #06121f; font-weight: 600; }
+  button.act { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+               padding: 7px 12px; cursor: pointer; font: inherit; }
+  button.act:hover { border-color: var(--accent); }
+  button.danger:hover { border-color: var(--hot); color: var(--hot); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+  .chip { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: var(--muted); }
+  .chip b { color: var(--text); font-weight: 600; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 14px; padding: 14px 16px; }
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-content: start; }
+  .tile { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .tile.warm { border-color: var(--warm); }
+  .tile.hot { border-color: var(--hot); box-shadow: 0 0 0 2px rgba(255,77,77,.25); }
+  .tile.alert { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(255,77,77,.45); } }
+  .tile img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #000; }
+  .meta { padding: 8px 10px 10px; display: grid; gap: 6px; }
+  .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .name { font-weight: 600; }
+  .pill { font-size: var(--fs-s); font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); color: var(--cold); }
+  .pill.warm { color: #1a1200; background: var(--warm); }
+  .pill.hot { color: #fff; background: var(--hot); }
+  .pill.ev { background: #3b2a5a; color: #d2b8ff; }
+  .bar { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cold), var(--warm), var(--hot)); }
+  .small { color: var(--muted); }
+  .small b { color: var(--text); font-weight: 500; }
+  .btns { display: flex; gap: 6px; }
+  .btns button { padding: 4px 8px; font-size: var(--fs-s); }
+  aside { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .card h2 { font-size: var(--fs-s); text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  canvas { width: 100%; height: 170px; display: block; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: var(--fs-s); margin-top: 4px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
+  th, td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tablewrap { overflow-x: auto; }
+  .vbar { height: 10px; background: var(--panel-2); border-radius: 5px; overflow: hidden; margin: 4px 0 8px; }
+  .vbar i { display: block; height: 100%; background: var(--accent); }
+  ul { list-style: none; margin: 0; padding: 0; max-height: 190px; overflow-y: auto; }
+  li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  li .t { color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  li.alert { color: #ffb3b3; }
+  .ok { color: var(--ok); } .bad { color: var(--hot); }
+  .tag { font-size: var(--fs-s); padding: 1px 6px; border-radius: 4px; background: var(--panel-2); }
+  .tag.res { background: #12361f; color: var(--ok); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">suspicion-rt <small id="sub">connecting…</small></div>
+  <div class="seg" id="policy">
+    <button data-p="naive">Naive baseline</button>
+    <button data-p="content">Content-aware</button>
+  </div>
+  <button class="act" id="surge">Surge: event on every camera</button>
+  <div class="chips">
+    <span class="chip">GPU busy <b id="c-busy">–</b></span>
+    <span class="chip">shed <b id="c-shed">–</b></span>
+    <span class="chip">queue <b id="c-queue">–</b></span>
+    <span class="chip">detections/s <b id="c-det">–</b></span>
+    <span class="chip">classifications/s <b id="c-cls">–</b></span>
+  </div>
+</header>
+<main>
+  <section id="grid"></section>
+  <aside>
+    <div class="card">
+      <h2>Latency, last 2 minutes</h2>
+      <canvas id="chart"></canvas>
+      <div class="legend">
+        <span><i style="background:#58a6ff"></i>detection p50</span>
+        <span><i style="background:#ff4d4d"></i>detection p99</span>
+        <span><i style="background:#f0a020"></i>view age p99, cameras with an event</span>
+        <span><i style="background:#3a2f12;height:8px"></i>naive policy active</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>GPU memory</h2>
+      <div class="small" id="vram-text">–</div>
+      <div class="vbar"><i id="vram-bar" style="width:0"></i></div>
+      <div class="tablewrap"><table id="models"></table></div>
+    </div>
+    <div class="card">
+      <h2>Processes</h2>
+      <div class="tablewrap"><table id="procs"></table></div>
+    </div>
+    <div class="card"><h2>Alerts</h2><ul id="alerts"></ul></div>
+    <div class="card"><h2>Scheduler log</h2><ul id="log"></ul></div>
+  </aside>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ms = (s) => s == null ? "–" : (s * 1000).toFixed(0) + " ms";
+const post = (url) => fetch(url, { method: "POST" }).catch(() => {});
+let cfg = null;
+const hist = [];
+
+async function init() {
+  cfg = await (await fetch("/api/config")).json();
+  $("grid").innerHTML = cfg.cameras.map((name, i) => `
+    <div class="tile" id="tile${i}">
+      <img id="img${i}" src="/frame/${i}.jpg" alt="${esc(name)}">
+      <div class="meta">
+        <div class="row"><span class="name">${esc(name)}</span>
+          <span><span class="pill ev" id="ev${i}" hidden>event playing</span> <span class="pill" id="lvl${i}">COLD</span></span></div>
+        <div class="bar"><i id="thr${i}" style="width:0"></i></div>
+        <div class="small" id="st${i}">–</div>
+        <div class="small" id="lb${i}">–</div>
+        <div class="btns">
+          <button class="act" onclick="post('/api/trigger/${i}')" ${cfg.events[i] ? "" : "disabled"}>Trigger event</button>
+          <button class="act danger" onclick="post('/api/kill/cam${i}')">Kill camera process</button>
+        </div>
+      </div>
+    </div>`).join("");
+  document.querySelectorAll("#policy button").forEach((b) => b.onclick = () => post("/api/policy/" + b.dataset.p));
+  $("surge").onclick = () => post("/api/surge");
+  cfg.cameras.forEach((_, i) => pump(i));
+  loop();
+}
+
+// Each tile asks for its next frame only when the previous one has arrived, so a
+// slow network or server can never build up a backlog.
+const FRAME_MS = 1000 / 8;
+function pump(i) {
+  const img = $("img" + i), t = performance.now();
+  img.onload = () => setTimeout(() => pump(i), Math.max(0, FRAME_MS - (performance.now() - t)));
+  img.onerror = () => setTimeout(() => pump(i), 500);
+  img.src = `/frame/${i}.jpg?${Date.now()}`;
+}
+async function loop() {
+  await tick().catch(() => {});
+  setTimeout(loop, 250);
+}
+
+async function tick() {
+  let s;
+  try { s = await (await fetch("/api/state")).json(); } catch { return; }
+  if (!s.cams) return;
+  $("sub").textContent = `${s.gpu?.device ?? "…"} · ${s.gpu_ready ? "running" : "loading models…"}`;
+  document.querySelectorAll("#policy button").forEach((b) => b.classList.toggle("on", b.dataset.p === s.policy));
+  $("c-busy").textContent = Math.round(s.gpu_busy * 100) + "%";
+  $("c-shed").textContent = "×" + s.shed;
+  $("c-queue").textContent = s.queue + " (+" + s.inflight + " running)";
+  $("c-det").textContent = s.totals.det_per_s;
+  $("c-cls").textContent = s.totals.cls_per_s;
+
+  s.cams.forEach((c, i) => {
+    const t = $("tile" + i);
+    if (!t) return;
+    t.className = "tile " + c.level + (c.alert ? " alert" : "");
+    const l = $("lvl" + i); l.textContent = c.level.toUpperCase(); l.className = "pill " + c.level;
+    $("ev" + i).hidden = !c.event;
+    $("thr" + i).style.width = Math.round(Math.min(1, c.threat) * 100) + "%";
+    const sig = c.signals || {};
+    $("st" + i).innerHTML = `threat <b>${c.threat.toFixed(2)}</b> · ${c.det_rate} det/s · p99 <b>${ms(c.lat_p99)}</b> · view age <b>${ms(c.view_age)}</b>`;
+    $("lb" + i).innerHTML = `people ${sig.people ?? 0} · speed ${sig.speed ?? 0} · close ${sig.close ?? 0}${sig.weapon ? ' · <span class="bad">weapon</span>' : ""} · classifier: <b>${esc(c.label)}</b> ${(c.p_crime * 100).toFixed(0)}%${c.no_signal ? ' · <span class="bad">NO SIGNAL</span>' : ""}`;
+  });
+
+  // GPU memory
+  const pg = s.gpu?.pager, vr = s.gpu?.vram || {};
+  if (pg) {
+    $("vram-text").innerHTML = `pager <b>${esc(pg.policy)}</b> · ${pg.used_mb} / ${pg.budget_mb} MB budget · device ${vr.device_used_mb ?? "–"} / ${vr.device_total_mb ?? "–"} MB${pg.pinned ? " · pinned host copies" : ""}`;
+    $("vram-bar").style.width = Math.min(100, 100 * pg.used_mb / pg.budget_mb) + "%";
+    $("models").innerHTML = `<tr><th>model</th><th>where</th><th class="num">MB</th><th class="num">faults</th><th class="num">prefetch hits</th><th class="num">load ms</th><th class="num">idle s</th></tr>` +
+      pg.models.map((m) => `<tr><td>${esc(m.name)}${m.wired ? " (wired)" : ""}</td>
+        <td><span class="tag ${m.resident ? "res" : ""}">${m.resident ? "VRAM" : "host RAM"}</span></td>
+        <td class="num">${m.size_mb}</td><td class="num">${m.faults}</td><td class="num">${m.prefetch_hits}/${m.prefetches}</td>
+        <td class="num">${m.avg_load_ms}</td><td class="num">${m.idle_s ?? "–"}</td></tr>`).join("");
+  }
+
+  // processes
+  $("procs").innerHTML = `<tr><th>process</th><th class="num">pid</th><th>state</th><th class="num">restarts</th><th class="num">heartbeat</th><th class="num">ctx sw (vol/invol)</th><th class="num">RSS MB</th><th></th></tr>` +
+    (s.procs || []).map((p) => `<tr><td>${esc(p.name)}</td><td class="num">${p.pid}</td>
+      <td class="${p.state === "running" ? "ok" : "bad"}">${p.state}</td><td class="num">${p.restarts}</td>
+      <td class="num">${p.hb_age == null ? "–" : p.hb_age.toFixed(1) + " s"}</td>
+      <td class="num">${p.vcsw ?? "–"} / ${p.ivcsw ?? "–"}</td><td class="num">${p.rss_mb ? p.rss_mb.toFixed(0) : "–"}</td>
+      <td>${p.role === "dashboard" ? "" : `<button class="act danger" style="padding:2px 6px;font-size:var(--fs-s)" onclick="post('/api/kill/${p.name}')">kill</button>`}</td></tr>`).join("");
+
+  $("alerts").innerHTML = (s.alerts || []).slice().reverse().map((a) =>
+    `<li class="alert"><span class="t">${a.wall}</span><b>${esc(a.cam)}</b>: ${esc(a.label)} ${(a.p * 100).toFixed(0)}%${a.since_event != null ? ` · ${a.since_event}s after event start` : (a.event ? "" : " · no event playing")}</li>`).join("") || '<li class="small">none yet</li>';
+  $("log").innerHTML = (s.log || []).slice().reverse().map((e) => `<li><span class="t">${e.t}</span>${esc(e.msg)}</li>`).join("");
+
+  hist.push({ t: s.t, p50: s.totals.lat_p50, p99: s.totals.lat_p99, ev: s.totals.event_age_p99, naive: s.policy === "naive" });
+  while (hist.length && s.t - hist[0].t > 120) hist.shift();
+  draw();
+}
+
+function draw() {
+  const cv = $("chart"), dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  if (hist.length < 2) return;
+  const t1 = hist[hist.length - 1].t, t0 = t1 - 120, L = 40, B = 16;
+  const vals = hist.flatMap((h) => [h.p50, h.p99, h.ev]).filter((v) => v != null);
+  const ymax = Math.max(0.3, ...vals) * 1.1;
+  const x = (t) => L + (W - L - 4) * (t - t0) / 120, y = (v) => (H - B) - (H - B - 6) * v / ymax;
+  g.fillStyle = "#3a2f12";
+  hist.forEach((h, i) => { if (h.naive && i > 0) g.fillRect(x(hist[i - 1].t), 0, x(h.t) - x(hist[i - 1].t) + 1, H - B); });
+  g.strokeStyle = "#2a313a"; g.fillStyle = "#8b95a1"; g.font = "11px system-ui"; g.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) { const v = ymax * k / 4; g.beginPath(); g.moveTo(L, y(v)); g.lineTo(W, y(v)); g.stroke(); g.fillText((v * 1000).toFixed(0) + " ms", 2, y(v) + 3); }
+  g.fillText("-2 min", L, H - 3); g.fillText("now", W - 22, H - 3);
+  const line = (key, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); let on = false;
+    hist.forEach((h) => { const v = h[key]; if (v == null) { on = false; return; } on ? g.lineTo(x(h.t), y(v)) : g.moveTo(x(h.t), y(v)); on = true; }); g.stroke(); };
+  line("ev", "#f0a020"); line("p99", "#ff4d4d"); line("p50", "#58a6ff");
+}
+init();
+</script>
+</body>
+</html>

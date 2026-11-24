@@ -1,0 +1,11 @@
+torch
+torchvision
+ultralytics
+lap
+numpy
+fastapi
+uvicorn[standard]
+psutil
+transformers
+matplotlib
+pyyaml
