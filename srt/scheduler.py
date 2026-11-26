@@ -41,7 +41,7 @@ from . import osctl
 from .framebus import (H_DROPPED, H_EVENT_START, H_FPS, H_MOTION, H_NO_SIGNAL, H_SOURCE,
                        FrameBus)
 from .ipc import MsgRing, SeqlockBlob
-from .labels import PERSON, WEAPONS
+from .labels import PERSON, WEAPONS, crime_score
 from .proctable import RUNNING, STATE_NAMES, ProcTable
 from .tracker import IoUTracker
 
@@ -78,6 +78,7 @@ class Cam:
         self.boxes = []
         self.last_alert = -1e9
         self.alert_until = 0.0
+        self.alert_streak = 0
         self.recent = collections.deque()     # (t, kind, latency, met)
 
     def decay(self, now, half_life):
@@ -256,11 +257,7 @@ class Scheduler:
             self.finish(r, "lost", now, msg, job)
             return
         peak = msg["probs"]                  # best prompt probability per label
-        crimes = {k: v for k, v in peak.items() if k != "normal"}
-        top = max(crimes, key=crimes.get) if crimes else "normal"
-        # Best crime prompt vs best normal prompt: 0.5 = undecided, 1.0 = certainly crime.
-        p_top, p_norm = crimes.get(top, 0.0), peak.get("normal", 0.0)
-        p_crime = p_top / max(p_top + p_norm, 1e-9)
+        p_crime, top = crime_score(peak)     # same scoring as scripts/calibrate.py
         floor = self.ccfg["crime_floor"]
         cam.decay(now, self.th["half_life_s"])
         cam.cls_threat = max(cam.cls_threat, max(0.0, (p_crime - floor) / (1 - floor)))
@@ -269,7 +266,11 @@ class Scheduler:
         bus = self.buses[cam.idx]
         self.cls_w.writerow([_r(now), cam.idx, cam.level, self.policy, int(int(bus.hu[H_SOURCE]) != 0),
                              _r(p_crime, 3), top, json.dumps({k: round(v, 4) for k, v in peak.items()})])
-        if p_crime >= self.th["alert"] and now - cam.last_alert > self.th["alert_cooldown_s"]:
+        # A real crime keeps scoring high; a false alarm is usually one spike. Alert only
+        # after `alert_consecutive` classifications in a row reach the threshold.
+        cam.alert_streak = cam.alert_streak + 1 if p_crime >= self.th["alert"] else 0
+        if (cam.alert_streak >= self.th.get("alert_consecutive", 1)
+                and now - cam.last_alert > self.th["alert_cooldown_s"]):
             cam.last_alert, cam.alert_until = now, now + 4.0
             bus = self.buses[cam.idx]
             event = int(bus.hu[H_SOURCE]) != 0

@@ -28,8 +28,11 @@ DEFAULTS = {
     # The naive baseline analyses every camera the same way, all the time.
     "naive": {"detect_period": 0.1, "detect_deadline": 0.25,
               "classify_period": 1.0, "classify_deadline": 1.5, "queue_cap": 400},
+    # alert / alert_consecutive come from scripts/calibrate.py on the 11 UCF-Crime clips
+    # (2026-11-26): two consecutive scores >= 0.84 was the only setting with no false
+    # alarm on any normal clip at either sampling phase (2-3 of 6 crimes alerted).
     "threat": {"warm": 0.25, "hot": 0.5, "hysteresis": 0.08, "half_life_s": 3.0,
-               "alert": 0.75, "alert_cooldown_s": 8.0},
+               "alert": 0.84, "alert_consecutive": 2, "alert_cooldown_s": 8.0},
     "scheduler": {"max_inflight": 2, "max_batch": 8, "prefetch": True,
                   "shed_high": 0.85, "shed_low": 0.6, "shed_max": 6.0},
     "gpu": {"device": "auto", "pager": "lru", "vram_budget_mb": 3000,
@@ -41,9 +44,10 @@ DEFAULTS = {
             "frames": 8,
             "clip_seconds": 1.6,
             # The crime score compares the best crime prompt with the best normal prompt:
-            # 0.5 means undecided. Scores below the floor add no threat. Calibrate this
-            # and threat.alert on labelled UCF-Crime clips (classifications.csv).
-            "crime_floor": 0.5,
+            # 0.5 means undecided. Scores below the floor add no threat. Calibrated with
+            # scripts/calibrate.py: on normal UCF-Crime footage the median score is 0.34
+            # and the 95th percentile 0.83; during crimes the median is 0.66.
+            "crime_floor": 0.6,
             "prompts": {
                 "normal": [
                     "people walking calmly on a street",

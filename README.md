@@ -45,10 +45,11 @@ The models are the workload. The contribution is the runtime around them, which 
 ```bash
 bash scripts/setup_wsl.sh                       # venv in ~/.venvs/suspicion-rt, installs PyTorch etc.
 bash scripts/wsl_run.sh python scripts/fetch_models.py      # YOLO11n (5 MB) + X-CLIP (~750 MB)
-bash scripts/wsl_run.sh python scripts/make_dev_videos.py   # synthetic test clips
+bash scripts/wsl_run.sh python scripts/make_dev_videos.py   # synthetic test clips (configs/dev.yaml)
+python3 -m zipfile -e data/ucf_crime_clips.zip data/videos/ucf/    # real UCF-Crime clips (configs/demo.yaml)
 ```
 
-Real footage goes in `data/videos/` (see the README there). Without an NVIDIA GPU everything runs on the CPU, slowly.
+`configs/demo.yaml` uses 11 trimmed UCF-Crime testing clips (prepared with `scripts/prep_clips.py`; event times in `data/videos/ucf/clips.csv`). `configs/dev.yaml` uses the synthetic clips. Without an NVIDIA GPU everything runs on the CPU, slowly.
 
 ## Run
 
@@ -74,7 +75,10 @@ bash scripts/wsl_run.sh python scripts/bench.py --cameras 2 4 6 8 --policies nai
 bash scripts/wsl_run.sh python scripts/plot.py results/bench-<timestamp>.json
 bash scripts/wsl_run.sh python scripts/summarize.py results/raw/<run-folder>
 bash scripts/wsl_run.sh python scripts/bench_transfer.py     # cost of a model page fault (pinned vs pageable)
+bash scripts/wsl_run.sh python scripts/calibrate.py          # classifier scores on labelled clips -> alert thresholds
 ```
+
+**Classifier calibration (2026-11-26, 11 clips).** The zero-shot X-CLIP score separates crime from normal windows only moderately (AUC 0.65; 0.67 with "CCTV footage of…" prompts). It often reacts to the *scene* (a shop looks like shoplifting) rather than the action. The chosen rule is 2 consecutive scores ≥ 0.84. It had no false alarm on any normal clip at either sampling phase and caught 2–3 of 6 crimes (robbery, shoplifting, vandalism; it missed the motorbike theft and the assault). A live 75 s run gave 3 alerts, all during crimes, and 0 false alarms. Improving the model (fine-tuning on the UCF-Crime training split, or a VLM verifier) is future work; the runtime does not depend on it.
 
 The first benchmark (`results/figures/bench-interim.png`, 1 trial per point, synthetic clips) was taken before two fixes: waking cold cameras on strong motion, and warming up every detector batch size. Re-run it before quoting numbers.
 

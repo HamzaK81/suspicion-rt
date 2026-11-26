@@ -1,0 +1,118 @@
+{
+ "default": {
+  "windows": {
+   "positive": 192,
+   "negative": 275
+  },
+  "auc": 0.6482007575757576,
+  "positive_median": 0.663666709337718,
+  "negative_median": 0.3398276232680064,
+  "negative_p95": 0.8280411714432052,
+  "top_label_correct_during_crime": 0.182,
+  "zero_false_alarms": {
+   "threshold": 0.9055,
+   "crime_clips_alerted": 2,
+   "crime_clips": 6,
+   "normal_clips_false_alarm": 0,
+   "normal_clips": 5,
+   "time_to_alert_s": {
+    "assault_011.mp4": null,
+    "fighting_018.mp4": null,
+    "robbery_048.mp4": 6.4,
+    "shoplifting_001.mp4": 8.9,
+    "stealing_036.mp4": null,
+    "vandalism_015.mp4": null
+   },
+   "negative_windows_over": 0.0
+  },
+  "two_percent_windows": {
+   "threshold": 0.8598,
+   "crime_clips_alerted": 4,
+   "crime_clips": 6,
+   "normal_clips_false_alarm": 1,
+   "normal_clips": 5,
+   "time_to_alert_s": {
+    "assault_011.mp4": null,
+    "fighting_018.mp4": 9.73,
+    "robbery_048.mp4": 1.9,
+    "shoplifting_001.mp4": 7.9,
+    "stealing_036.mp4": null,
+    "vandalism_015.mp4": 12.4
+   },
+   "negative_windows_over": 0.0218
+  },
+  "per_clip_max_during_crime": {
+   "assault_011.mp4": 0.728,
+   "fighting_018.mp4": 0.863,
+   "robbery_048.mp4": 0.937,
+   "shoplifting_001.mp4": 0.922,
+   "stealing_036.mp4": 0.269,
+   "vandalism_015.mp4": 0.886
+  },
+  "per_normal_clip_max": {
+   "normal_003.mp4": 0.367,
+   "normal_006.mp4": 0.755,
+   "normal_010.mp4": 0.321,
+   "normal_014.mp4": 0.871,
+   "normal_015.mp4": 0.562
+  }
+ },
+ "cctv": {
+  "windows": {
+   "positive": 192,
+   "negative": 275
+  },
+  "auc": 0.6735606060606061,
+  "positive_median": 0.6992544167285704,
+  "negative_median": 0.4843800740430598,
+  "negative_p95": 0.8361244787595115,
+  "top_label_correct_during_crime": 0.188,
+  "zero_false_alarms": {
+   "threshold": 0.9041,
+   "crime_clips_alerted": 2,
+   "crime_clips": 6,
+   "normal_clips_false_alarm": 0,
+   "normal_clips": 5,
+   "time_to_alert_s": {
+    "assault_011.mp4": null,
+    "fighting_018.mp4": null,
+    "robbery_048.mp4": null,
+    "shoplifting_001.mp4": 13.4,
+    "stealing_036.mp4": null,
+    "vandalism_015.mp4": 1.4
+   },
+   "negative_windows_over": 0.0
+  },
+  "two_percent_windows": {
+   "threshold": 0.8776,
+   "crime_clips_alerted": 2,
+   "crime_clips": 6,
+   "normal_clips_false_alarm": 0,
+   "normal_clips": 5,
+   "time_to_alert_s": {
+    "assault_011.mp4": null,
+    "fighting_018.mp4": null,
+    "robbery_048.mp4": null,
+    "shoplifting_001.mp4": 8.9,
+    "stealing_036.mp4": null,
+    "vandalism_015.mp4": 0.9
+   },
+   "negative_windows_over": 0.0218
+  },
+  "per_clip_max_during_crime": {
+   "assault_011.mp4": 0.653,
+   "fighting_018.mp4": 0.758,
+   "robbery_048.mp4": 0.854,
+   "shoplifting_001.mp4": 0.916,
+   "stealing_036.mp4": 0.192,
+   "vandalism_015.mp4": 0.923
+  },
+  "per_normal_clip_max": {
+   "normal_003.mp4": 0.512,
+   "normal_006.mp4": 0.84,
+   "normal_010.mp4": 0.593,
+   "normal_014.mp4": 0.766,
+   "normal_015.mp4": 0.604
+  }
+ }
+}

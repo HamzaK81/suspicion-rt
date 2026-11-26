@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 
 from . import config as cfgmod
-from .labels import CLASSES
+from .labels import CLASSES, crime_score
 
 
 class Detector:
@@ -51,15 +51,21 @@ class CrimeClassifier:
         self.device = torch.device(device)
         self.dtype = torch.float16 if self.device.type == "cuda" else torch.float32
         self.module = self._load(XCLIPModel, cfg["hf_id"], dtype=self.dtype).eval()
-        tok = self._load(XCLIPProcessor, cfg["hf_id"]).tokenizer
-        self.labels, texts = [], []
-        for label, prompts in cfg["prompts"].items():
-            for p in prompts:
-                self.labels.append(label)
-                texts.append(p)
-        self.text = tok(texts, padding=True, return_tensors="pt")
+        self.tok = self._load(XCLIPProcessor, cfg["hf_id"]).tokenizer
+        self.set_prompts(cfg["prompts"])
         self.mean = torch.tensor(CLIP_MEAN).view(1, 3, 1, 1)
         self.std = torch.tensor(CLIP_STD).view(1, 3, 1, 1)
+
+    def set_prompts(self, prompts):
+        """prompts: {label: [text, ...]}. Re-tokenises; the model itself is unchanged."""
+        self.labels, texts = [], []
+        for label, items in prompts.items():
+            for p in items:
+                self.labels.append(label)
+                texts.append(p)
+        self.text = self.tok(texts, padding=True, return_tensors="pt")
+
+    crime_score = staticmethod(crime_score)
 
     @staticmethod
     def _load(cls, hf_id, dtype=None):

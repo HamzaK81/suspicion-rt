@@ -1,28 +1,34 @@
-# Demo configuration. Paths are relative to the repository root.
+# Interim-demo configuration: real UCF-Crime footage (testing split).
 #
-# Each camera plays its "normal" clip on a loop. Triggering an event (dashboard
-# button, or --surge-at on the command line) plays one of its "events" clips
-# once and then returns to normal footage. Swap the dev_* clips for real
-# UCF-Crime videos as they come in (see data/videos/README.md).
+# Unpack the clips once:   python -m zipfile -e data/ucf_crime_clips.zip data/videos/ucf/
+# (for synthetic test clips instead, use configs/dev.yaml)
+#
+# Each camera loops its normal clip. Triggering an event (dashboard button, or
+# --surge-at) plays one of its crime clips once, then returns to normal footage.
+# The crime starts about 5 s into every crime clip (see data/videos/ucf/clips.csv).
+#
+# A surge plays each camera's FIRST event clip. In calibration the classifier caught
+# robbery, shoplifting and vandalism; it missed stealing (motorbike theft) and assault,
+# and fighting was borderline. The street camera's miss is left in on purpose.
 run_name: demo
 policy: content
 
 cameras:
-  - name: lobby
-    normal: data/videos/dev_street.mp4
-    events: [data/videos/dev_event_scuffle.mp4, data/videos/dev_event_rush.mp4]
-  - name: entrance
-    normal: data/videos/dev_pair.mp4
-    events: [data/videos/dev_event_scuffle.mp4]
+  - name: shop-counter
+    normal: data/videos/ucf/clips/normal_014.mp4
+    events: [data/videos/ucf/clips/robbery_048.mp4, data/videos/ucf/clips/shoplifting_001.mp4]
+  - name: street
+    normal: data/videos/ucf/clips/normal_006.mp4
+    events: [data/videos/ucf/clips/stealing_036.mp4, data/videos/ucf/clips/assault_011.mp4]
+  - name: mall
+    normal: data/videos/ucf/clips/normal_015.mp4
+    events: [data/videos/ucf/clips/shoplifting_001.mp4, data/videos/ucf/clips/fighting_018.mp4]
+  - name: night-entrance
+    normal: data/videos/ucf/clips/normal_010.mp4
+    events: [data/videos/ucf/clips/vandalism_015.mp4]
+  - name: balcony
+    normal: data/videos/ucf/clips/normal_003.mp4
+    events: [data/videos/ucf/clips/assault_011.mp4, data/videos/ucf/clips/fighting_018.mp4]
   - name: car-park
-    normal: data/videos/dev_quiet.mp4
-    events: [data/videos/dev_event_rush.mp4]
-  - name: corridor
-    normal: data/videos/dev_street.mp4
-    events: [data/videos/dev_event_rush.mp4, data/videos/dev_event_scuffle.mp4]
-  - name: store
-    normal: data/videos/dev_pair.mp4
-    events: [data/videos/dev_event_scuffle.mp4]
-  - name: back-door
-    normal: data/videos/dev_quiet.mp4
-    events: [data/videos/dev_event_scuffle.mp4]
+    normal: data/videos/ucf/clips/normal_006.mp4
+    events: [data/videos/ucf/clips/stealing_036.mp4, data/videos/ucf/clips/robbery_048.mp4]
