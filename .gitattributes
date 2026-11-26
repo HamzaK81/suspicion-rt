@@ -3,3 +3,5 @@
 *.avi binary
 *.pt binary
 *.png binary
+*.cmd text eol=crlf
+*.pdf binary

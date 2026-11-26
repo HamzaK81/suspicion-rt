@@ -1,0 +1,87 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>suspicion-rt interim report</title>
+<style>
+@page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+body { font-family: "Times New Roman", Times, serif; font-size: 9.6pt; line-height: 1.28; color: #000; margin: 0; }
+h1 { font-size: 17pt; text-align: center; margin: 0 0 4pt; font-weight: normal; line-height: 1.15; }
+.authors { text-align: center; font-size: 10pt; margin-bottom: 2pt; }
+.aff { text-align: center; font-size: 9pt; font-style: italic; margin-bottom: 8pt; }
+.cols { column-count: 2; column-gap: 6mm; text-align: justify; }
+h2 { font-size: 9.6pt; font-variant: small-caps; text-align: center; margin: 8pt 0 3pt; font-weight: normal; letter-spacing: .3pt; }
+h3 { font-size: 9.6pt; font-style: italic; font-weight: normal; margin: 5pt 0 2pt; }
+p { margin: 0 0 4pt; }
+.abstract { font-weight: bold; font-size: 9pt; }
+.abstract i { font-weight: bold; }
+.eq { text-align: center; margin: 4pt 0; font-style: italic; }
+table { border-collapse: collapse; width: 100%; font-size: 8pt; margin: 3pt 0 5pt; break-inside: avoid; }
+th, td { border-top: .5pt solid #000; border-bottom: .5pt solid #000; padding: 1.5pt 2.5pt; text-align: center; }
+th { font-weight: bold; }
+td.l, th.l { text-align: left; }
+.cap { font-size: 8pt; text-align: center; margin: 2pt 0 6pt; }
+figure { margin: 4pt 0 6pt; column-span: all; break-inside: avoid; }
+figure img { width: 100%; }
+ul { margin: 0 0 4pt 12pt; padding: 0; }
+li { margin-bottom: 2pt; }
+b.f { font-style: normal; }
+</style></head>
+<body>
+<h1>suspicion-rt: A Content-Aware Runtime for Real-Time,<br>Multi-Model Crime Detection on a Single Laptop GPU</h1>
+<div class="authors">Hamza, Aleena Sikander, Aimen</div>
+<div class="aff">CS/CE 232/324 Operating Systems, Habib University, Fall 2026 &middot; Interim report &middot; github.com/HamzaK81/suspicion-rt</div>
+
+<div class="cols">
+<p class="abstract"><i>Abstract</i>&mdash;How can a multi-model AI pipeline detect criminal activity in surveillance feeds in real time? We treat this as an operating-systems problem: several camera feeds and two neural networks compete for one 6&nbsp;GB laptop GPU, and an alert only counts if it arrives while the crime is still happening. We built <i>suspicion-rt</i>, a runtime that manages the pipeline the way an OS manages processes: one process per camera, zero-copy shared-memory IPC, a GPU pager that treats models as pages of VRAM, a content-aware earliest-deadline-first scheduler with load shedding, and a supervisor that restarts failed processes. On real UCF-Crime footage with 8 cameras, it meets 100% of detection deadlines where a fixed-rate baseline meets 0%, keeps p99 detection latency at 0.30&nbsp;s versus 2.39&nbsp;s, and keeps the typical crime camera's view 5&times; fresher, with about 40% of the GPU work. Its worst-case freshness is still worse than the baseline; we explain why and how we will fix it.</p>
+
+<h2>I. The Problem as a Latency Equation</h2>
+<p>For one camera, the time from a crime appearing on screen to an alert is</p>
+<p class="eq">T<sub>alert</sub> = T<sub>decode</sub> + T<sub>wait</sub> + &Sigma;<sub>stages</sub> ( T<sub>load</sub> + T<sub>infer</sub> )</p>
+<p>T<sub>wait</sub> is time queued behind other cameras' work, and T<sub>load</sub> is zero when a model is resident in GPU memory and the full transfer time when it is not: a <i>model page fault</i>. With N cameras sharing one GPU, T<sub>wait</sub> grows with load, so the runtime's job is to decide <i>which</i> camera's frames reach the GPU, <i>when</i>, and with <i>which models resident</i>. These are scheduling and memory-management decisions.</p>
+
+<h2>II. Design</h2>
+<p>The models are the workload; the contribution is the runtime around them. Each camera is a separate process that decodes its feed in real time, letterboxes frames and computes a cheap motion score on the CPU (stage 0). A single GPU worker owns CUDA and runs a YOLO11n detector (stage 1) and an X-CLIP zero-shot video classifier (stage 2) that scores 1.6&nbsp;s clips against crime and normal prompts.</p>
+<table><caption class="cap">Table I. Where the OS concepts are.</caption>
+<tr><th class="l">Subsystem</th><th class="l">OS mechanism</th></tr>
+<tr><td class="l">Frame bus</td><td class="l">POSIX shared memory, single-writer ring, per-slot seqlock, zero-copy reads</td></tr>
+<tr><td class="l">Job/result rings</td><td class="l">Lock-free SPSC queues (io_uring-style), crash-safe on either side</td></tr>
+<tr><td class="l">GPU pager</td><td class="l">Demand paging of models into a VRAM budget, LRU/FIFO, pinned host copies, prefetch, a wired detector</td></tr>
+<tr><td class="l">Scheduler</td><td class="l">Threat-driven cold/warm/hot levels with boost and decay (MLFQ-like), EDF with batching and late binding, load shedding</td></tr>
+<tr><td class="l">Supervisor</td><td class="l">Shared process table, heartbeats, dead/hung detection, crash-loop backoff, PR_SET_PDEATHSIG</td></tr>
+</table>
+<p><b>Scheduling.</b> Detector results (people, speed, proximity, weapons) and classifier scores raise a camera's threat, which decays with a 3&nbsp;s half-life. Threat sets the level: cold cameras are checked about once a second, warm ones 5 times and hot ones 10 times a second, each request carrying a deadline (1.0, 0.4, 0.25&nbsp;s). Requests are served earliest-deadline-first in batches of up to 8, bound at dispatch to the newest frame. When the GPU is over 85% busy, the scheduler stretches non-hot periods by up to 6&times;.</p>
+<p><b>Memory.</b> Each model's weights live in one contiguous pinned host region and are paged in with one bulk copy (3.35&nbsp;GB/s pinned vs 2.69 pageable; the 375&nbsp;MB classifier loads in ~140&nbsp;ms). When a camera leaves the cold level, the scheduler prefetches the classifier before its first request.</p>
+<p><b>Baseline.</b> The naive policy analyses every camera at a fixed 10 detections and 1 classification per second, first-in first-out, with all models resident. Both policies share the same models, IPC, batching and GPU worker, so differences come from scheduling and memory management alone.</p>
+
+<h2>III. Evaluation Setup</h2>
+<p>RTX 4050 laptop GPU (6&nbsp;GB), Ubuntu 24.04 on WSL2. Workload: 11 trimmed clips from the UCF-Crime test split (5 normal; robbery, shoplifting, stealing, fighting, assault, vandalism), with annotated event times. Each camera loops a normal clip; at t&nbsp;=&nbsp;10&nbsp;s and 25&nbsp;s every camera switches to a crime clip at once (a <i>surge</i>). Matrix: 2/4/6/8 cameras &times; 2 policies &times; 3 trials of 40&nbsp;s. Metrics: detection latency (capture to result) and deadlines met; <i>view age</i>, how old a camera's newest analysed frame is, sampled every 100&nbsp;ms, which is policy-independent; and alerts during versus outside crimes.</p>
+
+<table><caption class="cap">Table II. Naive &rarr; content-aware, mean of 3 trials.</caption>
+<tr><th>Cams</th><th>Detect p99 (ms)</th><th>Deadlines met</th><th>Crime-cam view age p50 (ms)</th><th>Crime-cam view age p99 (ms)</th></tr>
+<tr><td>2</td><td>398 &rarr; <b>207</b></td><td>97% &rarr; <b>100%</b></td><td>120 &rarr; 141</td><td>367 &rarr; 910</td></tr>
+<tr><td>4</td><td>1173 &rarr; <b>231</b></td><td>68% &rarr; <b>99%</b></td><td>204 &rarr; 211</td><td>928 &rarr; 3208</td></tr>
+<tr><td>6</td><td>1391 &rarr; <b>260</b></td><td>55% &rarr; <b>99%</b></td><td>242 &rarr; 246</td><td>794 &rarr; 4467</td></tr>
+<tr><td>8</td><td>2389 &rarr; <b>301</b></td><td>0% &rarr; <b>100%</b></td><td>1891 &rarr; <b>386</b></td><td>2800 &rarr; 4912</td></tr>
+</table>
+</div>
+
+<figure><img src="../results/figures/bench-ucf.png" alt="Benchmark results">
+<div class="cap">Fig. 1. Naive (blue) vs content-aware (orange) on real UCF-Crime clips; points are trial means, bars span min&ndash;max.</div></figure>
+
+<div class="cols">
+<h2>IV. Findings</h2>
+<p><b class="f">F1. Scheduling, not hardware, decides whether the system is real-time.</b> Content-aware keeps p99 detection latency at 0.2&ndash;0.3&nbsp;s from 2 to 8 cameras and meets 99&ndash;100% of deadlines. The naive pipeline, on the same GPU and models, degrades at 4 cameras and collapses at 8 (0% met, 2.4&nbsp;s p99), while doing 2.5&times; the detections (69/s vs 28/s).</p>
+<p><b class="f">F2. Real CCTV breaks naive motion detection.</b> Surveillance video is usually recorded at a low frame rate and re-encoded at 30&nbsp;fps, so consecutive frames are identical copies and a frame-difference score reads 0 even during fights (median 0.0000). Our first benchmark therefore kept crime cameras cold. Comparing against the frame 0.2&nbsp;s earlier and holding the peak for 0.5&nbsp;s raised the share of crime frames that register motion from ~0% to 83%.</p>
+<p><b class="f">F3. Prioritising costs worst-case freshness.</b> A hot camera's view is fresh (under 0.2&nbsp;s 90% of the time), but a crime camera that has not yet been flagged waits at the cold or warm rate, and shedding stretches that up to 6&times;. Its p99 view age is worse than naive at 4+ cameras (3.2&ndash;4.9&nbsp;s). Since view age depends only on detection, while the classifier dominates GPU time, the planned fix is to shed classification rather than detection under load.</p>
+<p><b class="f">F4. A scheduler artifact caused false alarms.</b> Alerts need 2 consecutive classifier scores &ge;&nbsp;0.84. Escalating a camera re-classified it ~0.1&nbsp;s later on almost the same frames, so one spike counted twice: 3 false alarms in 13 live runs, all on one normal clip. Requiring the scores to be &ge;&nbsp;0.5&nbsp;s apart gave 0 false alarms on replay and in a live check, with alerts ~3.5&nbsp;s later.</p>
+<p><b class="f">F5. The zero-shot classifier is the weak link.</b> X-CLIP separates crime from normal windows only moderately (AUC 0.65) and often reacts to the scene rather than the action. It catches robbery and shoplifting, sometimes vandalism, and misses stealing and assault.</p>
+<p><b>Fault tolerance.</b> A killed camera process is restarted in ~2&nbsp;s; a killed GPU worker in ~30&nbsp;s (model reload) while all cameras keep running; shared memory is torn down cleanly.</p>
+
+<h2>V. Next Steps (Final Report)</h2>
+<ul>
+<li>Shed classification before detection (F3), and re-run the matrix.</li>
+<li>Escalating stress generations: surge, hostile host (CPU/memory contention), and stream failures.</li>
+<li>Factorial trials over policy, pager policy, VRAM budget and camera count.</li>
+<li>Linux scheduling experiments (SCHED_FIFO, CPU affinity, cgroups), already wired in.</li>
+<li>A collateral metric (cost to non-crime cameras) and a fine-tuned classifier.</li>
+</ul>
+</div>
+</body></html>
