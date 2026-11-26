@@ -20,7 +20,8 @@ SURFACE, INK, INK_2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 
 PANELS = [
     ("detect.lat_p99", "Detection latency, p99 (ms)", 1000),
-    ("event_view_age_p99", "View age on cameras with an event, p99 (ms)", 1000),
+    ("event_view_age_p50", "View age, crime cameras, median (ms)", 1000),
+    ("event_view_age_p99", "View age, crime cameras, p99 (ms)", 1000),
     ("detect_per_s", "Detections completed per second", 1),
 ]
 
@@ -36,7 +37,7 @@ def main(path):
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.edgecolor": GRID,
                          "axes.labelcolor": INK_2, "xtick.color": INK_2, "ytick.color": INK_2,
                          "text.color": INK})
-    fig, axes = plt.subplots(1, len(PANELS), figsize=(11, 3.3), facecolor=SURFACE)
+    fig, axes = plt.subplots(1, len(PANELS), figsize=(14, 3.4), facecolor=SURFACE)
     for ax, (key, title, scale) in zip(axes, PANELS):
         ax.set_facecolor(SURFACE)
         ax.grid(axis="y", color=GRID, linewidth=0.8)

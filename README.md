@@ -78,6 +78,8 @@ bash scripts/wsl_run.sh python scripts/bench_transfer.py     # cost of a model p
 bash scripts/wsl_run.sh python scripts/calibrate.py          # classifier scores on labelled clips -> alert thresholds
 ```
 
+**Motion gate on real CCTV (2026-11-26).** The first real-clip benchmark (`results/bench-ucf-before-motion-fix.*`) showed cameras with a crime were *staler* under content-aware than naive (view age p99 ~3.5 s vs 0.5–1 s). The cause: UCF-Crime footage, like most CCTV, is recorded at a low frame rate and re-encoded at 30 fps, so consecutive frames are usually identical and the consecutive-frame motion score was 0 (median 0.0000 even during fights). The motion gate therefore kept those cameras cold. `camera.MotionGate` compares against the frame 0.2 s earlier and holds the peak for ~0.5 s. With it, 83% of crime frames register motion (from ~0%), and the gate thresholds were re-set from the measured distributions.
+
 **Classifier calibration (2026-11-26, 11 clips).** The zero-shot X-CLIP score separates crime from normal windows only moderately (AUC 0.65; 0.67 with "CCTV footage of…" prompts). It often reacts to the *scene* (a shop looks like shoplifting) rather than the action. The chosen rule is 2 consecutive scores ≥ 0.84. It had no false alarm on any normal clip at either sampling phase and caught 2–3 of 6 crimes (robbery, shoplifting, vandalism; it missed the motorbike theft and the assault). A live 75 s run gave 3 alerts, all during crimes, and 0 false alarms. Improving the model (fine-tuning on the UCF-Crime training split, or a VLM verifier) is future work; the runtime does not depend on it.
 
 The first benchmark (`results/figures/bench-interim.png`, 1 trial per point, synthetic clips) was taken before two fixes: waking cold cameras on strong motion, and warming up every detector batch size. Re-run it before quoting numbers.
@@ -97,6 +99,7 @@ Each run writes to `results/raw/<run>/`:
 ```bash
 bash scripts/wsl_run.sh python tests/test_ipc.py      # shared-memory rings, seqlock, frame bus
 bash scripts/wsl_run.sh python tests/test_pager.py    # page-in/out keeps weights bit-exact (needs CUDA)
+bash scripts/wsl_run.sh python tests/test_motion.py   # motion gate works on CCTV footage with duplicated frames
 ```
 
 ## Team split

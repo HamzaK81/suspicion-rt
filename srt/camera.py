@@ -71,11 +71,48 @@ class Letterbox:
         return self.canvas
 
 
-def motion_score(canvas, prev):
+def _small_gray(canvas):
     small = cv2.resize(canvas, (160, 90), interpolation=cv2.INTER_AREA)
-    small = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+    return cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+
+
+def motion_score(canvas, prev):
+    """Consecutive-frame difference (kept for reference; see MotionGate)."""
+    small = _small_gray(canvas)
     score = 0.0 if prev is None else float((cv2.absdiff(small, prev) > 18).mean())
     return score, small
+
+
+class MotionGate:
+    """Stage-0 motion score: fraction of pixels that changed versus the frame
+    `lag_s` seconds ago, with the peak held (decaying) for about `hold_s`.
+
+    Comparing consecutive frames fails on real CCTV: footage recorded at a low
+    frame rate and re-encoded at 25-30 fps repeats each frame several times, so
+    most consecutive differences are exactly zero even during a fight (measured
+    on the UCF-Crime clips: median 0.0000). The lag spans the duplicates, and
+    the peak-hold keeps a burst visible to a scheduler that only samples it
+    every 100 ms or so."""
+
+    def __init__(self, fps, lag_s=0.2, hold_s=0.5):
+        self.lag = max(1, int(round(fps * lag_s)))
+        self.decay = 0.5 ** (1.0 / max(1.0, fps * hold_s))
+        self.hist = []
+        self.value = 0.0
+
+    def reset(self, fps=None):
+        if fps:
+            self.__init__(fps)
+        self.hist, self.value = [], 0.0
+
+    def update(self, canvas):
+        small = _small_gray(canvas)
+        self.hist.append(small)
+        if len(self.hist) > self.lag + 1:
+            self.hist.pop(0)
+        raw = float((cv2.absdiff(small, self.hist[0]) > 18).mean()) if len(self.hist) > self.lag else 0.0
+        self.value = max(raw, self.value * self.decay)
+        return self.value
 
 
 def no_signal(canvas):
@@ -104,7 +141,7 @@ def main(ctx, slot, cam_index):
     playing, rotation = 0, 0
     bus.hu[H_SOURCE] = 0
     trigger_seen = int(bus.hu[H_TRIGGER])
-    prev_small = None
+    gate = MotionGate(src.fps)
     fails = 0
     next_t = time.monotonic()
     last_reconnect = 0.0
@@ -123,7 +160,7 @@ def main(ctx, slot, cam_index):
                     bus.hu[H_SOURCE] = k
                     bus.hf[H_EVENT_START] = time.monotonic()
                     bus.hf[H_FPS] = src.fps
-                    prev_small = None
+                    gate.reset(src.fps)
                 else:
                     src.open(normal)
 
@@ -134,7 +171,7 @@ def main(ctx, slot, cam_index):
                 bus.hu[H_SOURCE] = 0
                 src.open(normal)
                 bus.hf[H_FPS] = src.fps
-                prev_small = None
+                gate.reset(src.fps)
                 continue
             if src.cap is not None and fails < 2:
                 fails += 1
@@ -177,6 +214,6 @@ def main(ctx, slot, cam_index):
                     bus.hu[H_DROPPED] = int(bus.hu[H_DROPPED]) + 1
 
         canvas = box(frame)
-        motion, prev_small = motion_score(canvas, prev_small)
+        motion = gate.update(canvas)
         bus.write(canvas, time.monotonic(), motion)
         table.beat(slot)

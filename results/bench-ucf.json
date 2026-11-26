@@ -1,0 +1,1210 @@
+[
+ {
+  "run": "20261126-174046-bench-naive-2cam-t1",
+  "policy": "naive",
+  "cameras": 2,
+  "detect": {
+   "requests": 796,
+   "status": {
+    "ok": 796
+   },
+   "done": 796,
+   "lat_p50": 0.0538,
+   "lat_p99": 0.2987,
+   "lat_max": 0.4985,
+   "event_lat_p50": 0.053,
+   "event_lat_p99": 0.1904,
+   "met_rate": 0.9886934673366834,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 82,
+   "status": {
+    "ok": 82
+   },
+   "done": 82,
+   "lat_p50": 0.1431,
+   "lat_p99": 0.5362,
+   "lat_max": 0.5362,
+   "event_lat_p50": 0.1431,
+   "event_lat_p99": 0.2825,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.5,
+  "detect_per_s": 20.18,
+  "view_age_p50": 0.1087,
+  "view_age_p99": 0.2787,
+  "event_view_age_p50": 0.1085,
+  "event_view_age_p99": 0.2623,
+  "alerts": {
+   "total": 2,
+   "during_event": 2,
+   "no_event": 0,
+   "time_to_alert_avg": 11.86,
+   "cameras_alerted": 1
+  },
+  "trial": 1,
+  "run_dir": "results/raw/20261126-174046-bench-naive-2cam-t1"
+ },
+ {
+  "run": "20261126-174151-bench-content-2cam-t1",
+  "policy": "content",
+  "cameras": 2,
+  "detect": {
+   "requests": 583,
+   "status": {
+    "ok": 583
+   },
+   "done": 583,
+   "lat_p50": 0.0506,
+   "lat_p99": 0.168,
+   "lat_max": 0.2816,
+   "event_lat_p50": 0.0503,
+   "event_lat_p99": 0.1498,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 65,
+   "status": {
+    "ok": 65
+   },
+   "done": 65,
+   "lat_p50": 0.1083,
+   "lat_p99": 0.2294,
+   "lat_max": 0.2294,
+   "event_lat_p50": 0.1029,
+   "event_lat_p99": 0.1994,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.0,
+  "detect_per_s": 14.93,
+  "view_age_p50": 0.1247,
+  "view_age_p99": 0.7015,
+  "event_view_age_p50": 0.1107,
+  "event_view_age_p99": 0.7015,
+  "alerts": {
+   "total": 3,
+   "during_event": 3,
+   "no_event": 0,
+   "time_to_alert_avg": 1.86,
+   "cameras_alerted": 1
+  },
+  "trial": 1,
+  "run_dir": "results/raw/20261126-174151-bench-content-2cam-t1"
+ },
+ {
+  "run": "20261126-174305-bench-naive-4cam-t1",
+  "policy": "naive",
+  "cameras": 4,
+  "detect": {
+   "requests": 1588,
+   "status": {
+    "ok": 1588
+   },
+   "done": 1588,
+   "lat_p50": 0.0564,
+   "lat_p99": 0.5182,
+   "lat_max": 0.7151,
+   "event_lat_p50": 0.0566,
+   "event_lat_p99": 0.319,
+   "met_rate": 0.9042821158690176,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 164,
+   "status": {
+    "ok": 164
+   },
+   "done": 164,
+   "lat_p50": 0.2113,
+   "lat_p99": 0.6553,
+   "lat_max": 0.7458,
+   "event_lat_p50": 0.2132,
+   "event_lat_p99": 0.3839,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.5,
+  "detect_per_s": 40.16,
+  "view_age_p50": 0.1182,
+  "view_age_p99": 0.4624,
+  "event_view_age_p50": 0.1248,
+  "event_view_age_p99": 0.3981,
+  "alerts": {
+   "total": 4,
+   "during_event": 4,
+   "no_event": 0,
+   "time_to_alert_avg": 4.025,
+   "cameras_alerted": 2
+  },
+  "trial": 1,
+  "run_dir": "results/raw/20261126-174305-bench-naive-4cam-t1"
+ },
+ {
+  "run": "20261126-174416-bench-content-4cam-t1",
+  "policy": "content",
+  "cameras": 4,
+  "detect": {
+   "requests": 855,
+   "status": {
+    "ok": 855
+   },
+   "done": 855,
+   "lat_p50": 0.057,
+   "lat_p99": 0.1702,
+   "lat_max": 0.282,
+   "event_lat_p50": 0.0579,
+   "event_lat_p99": 0.161,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 88,
+   "status": {
+    "ok": 88
+   },
+   "done": 88,
+   "lat_p50": 0.1002,
+   "lat_p99": 0.1775,
+   "lat_max": 0.1775,
+   "event_lat_p50": 0.1002,
+   "event_lat_p99": 0.1743,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.6,
+  "detect_per_s": 21.62,
+  "view_age_p50": 0.1698,
+  "view_age_p99": 1.6081,
+  "event_view_age_p50": 0.156,
+  "event_view_age_p99": 1.8905,
+  "alerts": {
+   "total": 5,
+   "during_event": 5,
+   "no_event": 0,
+   "time_to_alert_avg": 4.265000000000001,
+   "cameras_alerted": 2
+  },
+  "trial": 1,
+  "run_dir": "results/raw/20261126-174416-bench-content-4cam-t1"
+ },
+ {
+  "run": "20261126-174527-bench-naive-6cam-t1",
+  "policy": "naive",
+  "cameras": 6,
+  "detect": {
+   "requests": 2411,
+   "status": {
+    "ok": 2411
+   },
+   "done": 2411,
+   "lat_p50": 0.0945,
+   "lat_p99": 1.0928,
+   "lat_max": 1.2726,
+   "event_lat_p50": 0.0769,
+   "event_lat_p99": 0.3509,
+   "met_rate": 0.7681459975114061,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 250,
+   "status": {
+    "ok": 250
+   },
+   "done": 250,
+   "lat_p50": 0.2438,
+   "lat_p99": 1.1539,
+   "lat_max": 1.2449,
+   "event_lat_p50": 0.2269,
+   "event_lat_p99": 0.4118,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 40.0,
+  "detect_per_s": 60.32,
+  "view_age_p50": 0.1506,
+  "view_age_p99": 1.1642,
+  "event_view_age_p50": 0.1428,
+  "event_view_age_p99": 0.4204,
+  "alerts": {
+   "total": 6,
+   "during_event": 6,
+   "no_event": 0,
+   "time_to_alert_avg": 4.3566666666666665,
+   "cameras_alerted": 3
+  },
+  "trial": 1,
+  "run_dir": "results/raw/20261126-174527-bench-naive-6cam-t1"
+ },
+ {
+  "run": "20261126-174637-bench-content-6cam-t1",
+  "policy": "content",
+  "cameras": 6,
+  "detect": {
+   "requests": 959,
+   "status": {
+    "ok": 959
+   },
+   "done": 959,
+   "lat_p50": 0.1244,
+   "lat_p99": 0.2863,
+   "lat_max": 0.436,
+   "event_lat_p50": 0.1258,
+   "event_lat_p99": 0.2293,
+   "met_rate": 0.9947862356621481,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 84,
+   "status": {
+    "ok": 84
+   },
+   "done": 84,
+   "lat_p50": 0.1571,
+   "lat_p99": 0.3144,
+   "lat_max": 0.3144,
+   "event_lat_p50": 0.154,
+   "event_lat_p99": 0.2587,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 40.1,
+  "detect_per_s": 23.91,
+  "view_age_p50": 0.296,
+  "view_age_p99": 4.8829,
+  "event_view_age_p50": 0.2697,
+  "event_view_age_p99": 5.1844,
+  "alerts": {
+   "total": 4,
+   "during_event": 4,
+   "no_event": 0,
+   "time_to_alert_avg": 6.616666666666667,
+   "cameras_alerted": 3
+  },
+  "trial": 1,
+  "run_dir": "results/raw/20261126-174637-bench-content-6cam-t1"
+ },
+ {
+  "run": "20261126-174743-bench-naive-8cam-t1",
+  "policy": "naive",
+  "cameras": 8,
+  "detect": {
+   "requests": 3072,
+   "status": {
+    "ok": 2639,
+    "lost": 433
+   },
+   "done": 2639,
+   "lat_p50": 1.9985,
+   "lat_p99": 2.9592,
+   "lat_max": 3.0937,
+   "event_lat_p50": 1.9318,
+   "event_lat_p99": 2.3387,
+   "met_rate": 0.0003255208333333333,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 320,
+   "status": {
+    "ok": 13,
+    "lost": 307
+   },
+   "done": 13,
+   "lat_p50": 1.4742,
+   "lat_p99": 2.3837,
+   "lat_max": 2.3837,
+   "event_lat_p50": 1.5605,
+   "event_lat_p99": 1.5914,
+   "met_rate": 0.021875,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.9,
+  "detect_per_s": 66.2,
+  "view_age_p50": 2.1076,
+  "view_age_p99": 3.5511,
+  "event_view_age_p50": 2.0903,
+  "event_view_age_p99": 3.7402,
+  "alerts": {
+   "total": 0,
+   "during_event": 0,
+   "no_event": 0,
+   "time_to_alert_avg": null,
+   "cameras_alerted": 0
+  },
+  "trial": 1,
+  "run_dir": "results/raw/20261126-174743-bench-naive-8cam-t1"
+ },
+ {
+  "run": "20261126-174919-bench-content-8cam-t1",
+  "policy": "content",
+  "cameras": 8,
+  "detect": {
+   "requests": 1092,
+   "status": {
+    "ok": 1092
+   },
+   "done": 1092,
+   "lat_p50": 0.1101,
+   "lat_p99": 0.3253,
+   "lat_max": 0.3961,
+   "event_lat_p50": 0.1135,
+   "event_lat_p99": 0.3253,
+   "met_rate": 0.9917582417582418,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 102,
+   "status": {
+    "ok": 102
+   },
+   "done": 102,
+   "lat_p50": 0.1473,
+   "lat_p99": 0.3146,
+   "lat_max": 0.3906,
+   "event_lat_p50": 0.1488,
+   "event_lat_p99": 0.3906,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.3,
+  "detect_per_s": 27.76,
+  "view_age_p50": 0.3764,
+  "view_age_p99": 4.5345,
+  "event_view_age_p50": 0.4204,
+  "event_view_age_p99": 4.8363,
+  "alerts": {
+   "total": 8,
+   "during_event": 7,
+   "no_event": 1,
+   "time_to_alert_avg": 6.57,
+   "cameras_alerted": 4
+  },
+  "trial": 1,
+  "run_dir": "results/raw/20261126-174919-bench-content-8cam-t1"
+ },
+ {
+  "run": "20261126-175041-bench-naive-2cam-t2",
+  "policy": "naive",
+  "cameras": 2,
+  "detect": {
+   "requests": 794,
+   "status": {
+    "ok": 794
+   },
+   "done": 794,
+   "lat_p50": 0.0588,
+   "lat_p99": 0.5244,
+   "lat_max": 0.6887,
+   "event_lat_p50": 0.059,
+   "event_lat_p99": 0.4853,
+   "met_rate": 0.9534005037783375,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 82,
+   "status": {
+    "ok": 82
+   },
+   "done": 82,
+   "lat_p50": 0.1846,
+   "lat_p99": 0.6676,
+   "lat_max": 0.6676,
+   "event_lat_p50": 0.1832,
+   "event_lat_p99": 0.6676,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.5,
+  "detect_per_s": 20.08,
+  "view_age_p50": 0.1206,
+  "view_age_p99": 0.5956,
+  "event_view_age_p50": 0.1167,
+  "event_view_age_p99": 0.551,
+  "alerts": {
+   "total": 2,
+   "during_event": 2,
+   "no_event": 0,
+   "time_to_alert_avg": 11.9,
+   "cameras_alerted": 1
+  },
+  "trial": 2,
+  "run_dir": "results/raw/20261126-175041-bench-naive-2cam-t2"
+ },
+ {
+  "run": "20261126-175151-bench-content-2cam-t2",
+  "policy": "content",
+  "cameras": 2,
+  "detect": {
+   "requests": 479,
+   "status": {
+    "ok": 479
+   },
+   "done": 479,
+   "lat_p50": 0.0709,
+   "lat_p99": 0.2656,
+   "lat_max": 0.8192,
+   "event_lat_p50": 0.0731,
+   "event_lat_p99": 0.2141,
+   "met_rate": 0.9958246346555324,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 52,
+   "status": {
+    "ok": 52
+   },
+   "done": 52,
+   "lat_p50": 0.1338,
+   "lat_p99": 0.2793,
+   "lat_max": 0.2793,
+   "event_lat_p50": 0.1324,
+   "event_lat_p99": 0.2793,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 38.4,
+  "detect_per_s": 12.46,
+  "view_age_p50": 0.1684,
+  "view_age_p99": 1.0133,
+  "event_view_age_p50": 0.17,
+  "event_view_age_p99": 1.1138,
+  "alerts": {
+   "total": 2,
+   "during_event": 2,
+   "no_event": 0,
+   "time_to_alert_avg": 4.86,
+   "cameras_alerted": 1
+  },
+  "trial": 2,
+  "run_dir": "results/raw/20261126-175151-bench-content-2cam-t2"
+ },
+ {
+  "run": "20261126-175317-bench-naive-4cam-t2",
+  "policy": "naive",
+  "cameras": 4,
+  "detect": {
+   "requests": 1556,
+   "status": {
+    "ok": 1545,
+    "lost": 11
+   },
+   "done": 1545,
+   "lat_p50": 0.2879,
+   "lat_p99": 2.1905,
+   "lat_max": 2.2972,
+   "event_lat_p50": 0.2324,
+   "event_lat_p99": 1.775,
+   "met_rate": 0.4556555269922879,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 164,
+   "status": {
+    "ok": 138,
+    "lost": 26
+   },
+   "done": 138,
+   "lat_p50": 0.3194,
+   "lat_p99": 1.5435,
+   "lat_max": 1.6245,
+   "event_lat_p50": 0.2805,
+   "event_lat_p99": 1.5435,
+   "met_rate": 0.823170731707317,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 38.0,
+  "detect_per_s": 40.66,
+  "view_age_p50": 0.3318,
+  "view_age_p99": 2.2946,
+  "event_view_age_p50": 0.2874,
+  "event_view_age_p99": 1.8049,
+  "alerts": {
+   "total": 5,
+   "during_event": 5,
+   "no_event": 0,
+   "time_to_alert_avg": 9.463333333333333,
+   "cameras_alerted": 3
+  },
+  "trial": 2,
+  "run_dir": "results/raw/20261126-175317-bench-naive-4cam-t2"
+ },
+ {
+  "run": "20261126-175454-bench-content-4cam-t2",
+  "policy": "content",
+  "cameras": 4,
+  "detect": {
+   "requests": 749,
+   "status": {
+    "ok": 749
+   },
+   "done": 749,
+   "lat_p50": 0.06,
+   "lat_p99": 0.2247,
+   "lat_max": 0.553,
+   "event_lat_p50": 0.062,
+   "event_lat_p99": 0.1986,
+   "met_rate": 0.9973297730307076,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 78,
+   "status": {
+    "ok": 78
+   },
+   "done": 78,
+   "lat_p50": 0.1047,
+   "lat_p99": 0.235,
+   "lat_max": 0.235,
+   "event_lat_p50": 0.102,
+   "event_lat_p99": 0.235,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.7,
+  "detect_per_s": 18.88,
+  "view_age_p50": 0.2051,
+  "view_age_p99": 2.463,
+  "event_view_age_p50": 0.1815,
+  "event_view_age_p99": 2.7638,
+  "alerts": {
+   "total": 4,
+   "during_event": 4,
+   "no_event": 0,
+   "time_to_alert_avg": 3.435,
+   "cameras_alerted": 2
+  },
+  "trial": 2,
+  "run_dir": "results/raw/20261126-175454-bench-content-4cam-t2"
+ },
+ {
+  "run": "20261126-175623-bench-naive-6cam-t2",
+  "policy": "naive",
+  "cameras": 6,
+  "detect": {
+   "requests": 2400,
+   "status": {
+    "ok": 2400
+   },
+   "done": 2400,
+   "lat_p50": 0.1648,
+   "lat_p99": 1.3797,
+   "lat_max": 1.4798,
+   "event_lat_p50": 0.1171,
+   "event_lat_p99": 0.4342,
+   "met_rate": 0.63,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 246,
+   "status": {
+    "ok": 246
+   },
+   "done": 246,
+   "lat_p50": 0.296,
+   "lat_p99": 1.3894,
+   "lat_max": 1.5067,
+   "event_lat_p50": 0.2572,
+   "event_lat_p99": 0.5091,
+   "met_rate": 0.9959349593495935,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.6,
+  "detect_per_s": 60.56,
+  "view_age_p50": 0.2077,
+  "view_age_p99": 1.4264,
+  "event_view_age_p50": 0.176,
+  "event_view_age_p99": 0.5035,
+  "alerts": {
+   "total": 5,
+   "during_event": 5,
+   "no_event": 0,
+   "time_to_alert_avg": 4.423333333333333,
+   "cameras_alerted": 3
+  },
+  "trial": 2,
+  "run_dir": "results/raw/20261126-175623-bench-naive-6cam-t2"
+ },
+ {
+  "run": "20261126-175738-bench-content-6cam-t2",
+  "policy": "content",
+  "cameras": 6,
+  "detect": {
+   "requests": 1119,
+   "status": {
+    "ok": 1119
+   },
+   "done": 1119,
+   "lat_p50": 0.0839,
+   "lat_p99": 0.2744,
+   "lat_max": 0.3619,
+   "event_lat_p50": 0.0921,
+   "event_lat_p99": 0.2901,
+   "met_rate": 0.9901697944593387,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 105,
+   "status": {
+    "ok": 105
+   },
+   "done": 105,
+   "lat_p50": 0.1142,
+   "lat_p99": 0.2877,
+   "lat_max": 0.3222,
+   "event_lat_p50": 0.1142,
+   "event_lat_p99": 0.3222,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 40.0,
+  "detect_per_s": 27.98,
+  "view_age_p50": 0.2222,
+  "view_age_p99": 3.4725,
+  "event_view_age_p50": 0.2256,
+  "event_view_age_p99": 3.6733,
+  "alerts": {
+   "total": 2,
+   "during_event": 2,
+   "no_event": 0,
+   "time_to_alert_avg": 4.205,
+   "cameras_alerted": 2
+  },
+  "trial": 2,
+  "run_dir": "results/raw/20261126-175738-bench-content-6cam-t2"
+ },
+ {
+  "run": "20261126-175850-bench-naive-8cam-t2",
+  "policy": "naive",
+  "cameras": 8,
+  "detect": {
+   "requests": 2976,
+   "status": {
+    "ok": 2409,
+    "lost": 567
+   },
+   "done": 2409,
+   "lat_p50": 2.1313,
+   "lat_p99": 2.4461,
+   "lat_max": 2.5448,
+   "event_lat_p50": 2.1126,
+   "event_lat_p99": 2.2645,
+   "met_rate": 0.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 312,
+   "status": {
+    "ok": 7,
+    "lost": 305
+   },
+   "done": 7,
+   "lat_p50": 1.1914,
+   "lat_p99": 1.582,
+   "lat_max": 1.582,
+   "event_lat_p50": null,
+   "event_lat_p99": null,
+   "met_rate": 0.019230769230769232,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 38.8,
+  "detect_per_s": 62.02,
+  "view_age_p50": 2.2159,
+  "view_age_p99": 2.7985,
+  "event_view_age_p50": 2.1809,
+  "event_view_age_p99": 2.8512,
+  "alerts": {
+   "total": 0,
+   "during_event": 0,
+   "no_event": 0,
+   "time_to_alert_avg": null,
+   "cameras_alerted": 0
+  },
+  "trial": 2,
+  "run_dir": "results/raw/20261126-175850-bench-naive-8cam-t2"
+ },
+ {
+  "run": "20261126-180012-bench-content-8cam-t2",
+  "policy": "content",
+  "cameras": 8,
+  "detect": {
+   "requests": 884,
+   "status": {
+    "ok": 884
+   },
+   "done": 884,
+   "lat_p50": 0.122,
+   "lat_p99": 0.3905,
+   "lat_max": 0.5715,
+   "event_lat_p50": 0.1244,
+   "event_lat_p99": 0.2448,
+   "met_rate": 0.995475113122172,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 80,
+   "status": {
+    "ok": 80
+   },
+   "done": 80,
+   "lat_p50": 0.155,
+   "lat_p99": 0.3521,
+   "lat_max": 0.3521,
+   "event_lat_p50": 0.1519,
+   "event_lat_p99": 0.3521,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.6,
+  "detect_per_s": 22.35,
+  "view_age_p50": 0.4927,
+  "view_age_p99": 4.8444,
+  "event_view_age_p50": 0.4935,
+  "event_view_age_p99": 5.0595,
+  "alerts": {
+   "total": 5,
+   "during_event": 5,
+   "no_event": 0,
+   "time_to_alert_avg": 5.1175,
+   "cameras_alerted": 4
+  },
+  "trial": 2,
+  "run_dir": "results/raw/20261126-180012-bench-content-8cam-t2"
+ },
+ {
+  "run": "20261126-180150-bench-naive-2cam-t3",
+  "policy": "naive",
+  "cameras": 2,
+  "detect": {
+   "requests": 798,
+   "status": {
+    "ok": 798
+   },
+   "done": 798,
+   "lat_p50": 0.0671,
+   "lat_p99": 0.3723,
+   "lat_max": 0.5733,
+   "event_lat_p50": 0.0668,
+   "event_lat_p99": 0.2422,
+   "met_rate": 0.9774436090225563,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 82,
+   "status": {
+    "ok": 82
+   },
+   "done": 82,
+   "lat_p50": 0.1879,
+   "lat_p99": 0.5777,
+   "lat_max": 0.5777,
+   "event_lat_p50": 0.1653,
+   "event_lat_p99": 0.3036,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.6,
+  "detect_per_s": 20.17,
+  "view_age_p50": 0.1359,
+  "view_age_p99": 0.3777,
+  "event_view_age_p50": 0.134,
+  "event_view_age_p99": 0.2879,
+  "alerts": {
+   "total": 3,
+   "during_event": 3,
+   "no_event": 0,
+   "time_to_alert_avg": 3.74,
+   "cameras_alerted": 1
+  },
+  "trial": 3,
+  "run_dir": "results/raw/20261126-180150-bench-naive-2cam-t3"
+ },
+ {
+  "run": "20261126-180306-bench-content-2cam-t3",
+  "policy": "content",
+  "cameras": 2,
+  "detect": {
+   "requests": 540,
+   "status": {
+    "ok": 540
+   },
+   "done": 540,
+   "lat_p50": 0.0643,
+   "lat_p99": 0.1872,
+   "lat_max": 0.3191,
+   "event_lat_p50": 0.0649,
+   "event_lat_p99": 0.1712,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 58,
+   "status": {
+    "ok": 58
+   },
+   "done": 58,
+   "lat_p50": 0.126,
+   "lat_p99": 0.2834,
+   "lat_max": 0.2834,
+   "event_lat_p50": 0.122,
+   "event_lat_p99": 0.2834,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.9,
+  "detect_per_s": 13.55,
+  "view_age_p50": 0.1486,
+  "view_age_p99": 1.0756,
+  "event_view_age_p50": 0.1432,
+  "event_view_age_p99": 0.9157,
+  "alerts": {
+   "total": 3,
+   "during_event": 3,
+   "no_event": 0,
+   "time_to_alert_avg": 2.21,
+   "cameras_alerted": 1
+  },
+  "trial": 3,
+  "run_dir": "results/raw/20261126-180306-bench-content-2cam-t3"
+ },
+ {
+  "run": "20261126-180417-bench-naive-4cam-t3",
+  "policy": "naive",
+  "cameras": 4,
+  "detect": {
+   "requests": 1608,
+   "status": {
+    "ok": 1608
+   },
+   "done": 1608,
+   "lat_p50": 0.1605,
+   "lat_p99": 0.8099,
+   "lat_max": 1.0083,
+   "event_lat_p50": 0.1566,
+   "event_lat_p99": 0.5276,
+   "met_rate": 0.6703980099502488,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 167,
+   "status": {
+    "ok": 167
+   },
+   "done": 167,
+   "lat_p50": 0.2887,
+   "lat_p99": 0.865,
+   "lat_max": 0.9841,
+   "event_lat_p50": 0.2867,
+   "event_lat_p99": 0.5417,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 40.2,
+  "detect_per_s": 39.97,
+  "view_age_p50": 0.2032,
+  "view_age_p99": 0.8778,
+  "event_view_age_p50": 0.1995,
+  "event_view_age_p99": 0.5811,
+  "alerts": {
+   "total": 5,
+   "during_event": 5,
+   "no_event": 0,
+   "time_to_alert_avg": 3.6950000000000003,
+   "cameras_alerted": 2
+  },
+  "trial": 3,
+  "run_dir": "results/raw/20261126-180417-bench-naive-4cam-t3"
+ },
+ {
+  "run": "20261126-180527-bench-content-4cam-t3",
+  "policy": "content",
+  "cameras": 4,
+  "detect": {
+   "requests": 572,
+   "status": {
+    "ok": 572
+   },
+   "done": 572,
+   "lat_p50": 0.0947,
+   "lat_p99": 0.2973,
+   "lat_max": 0.3931,
+   "event_lat_p50": 0.0998,
+   "event_lat_p99": 0.2759,
+   "met_rate": 0.9825174825174825,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 55,
+   "status": {
+    "ok": 55
+   },
+   "done": 55,
+   "lat_p50": 0.1424,
+   "lat_p99": 0.3406,
+   "lat_max": 0.3406,
+   "event_lat_p50": 0.1397,
+   "event_lat_p99": 0.3406,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.2,
+  "detect_per_s": 14.59,
+  "view_age_p50": 0.3225,
+  "view_age_p99": 4.5672,
+  "event_view_age_p50": 0.2969,
+  "event_view_age_p99": 4.9685,
+  "alerts": {
+   "total": 3,
+   "during_event": 3,
+   "no_event": 0,
+   "time_to_alert_avg": 2.65,
+   "cameras_alerted": 2
+  },
+  "trial": 3,
+  "run_dir": "results/raw/20261126-180527-bench-content-4cam-t3"
+ },
+ {
+  "run": "20261126-180631-bench-naive-6cam-t3",
+  "policy": "naive",
+  "cameras": 6,
+  "detect": {
+   "requests": 2350,
+   "status": {
+    "ok": 2350
+   },
+   "done": 2350,
+   "lat_p50": 0.4783,
+   "lat_p99": 1.6993,
+   "lat_max": 1.8322,
+   "event_lat_p50": 0.3513,
+   "event_lat_p99": 1.2576,
+   "met_rate": 0.24170212765957447,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 245,
+   "status": {
+    "ok": 229,
+    "lost": 16
+   },
+   "done": 229,
+   "lat_p50": 0.5019,
+   "lat_p99": 1.526,
+   "lat_max": 1.5953,
+   "event_lat_p50": 0.3937,
+   "event_lat_p99": 1.3103,
+   "met_rate": 0.9183673469387755,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.1,
+  "detect_per_s": 60.04,
+  "view_age_p50": 0.5162,
+  "view_age_p99": 1.7185,
+  "event_view_age_p50": 0.4087,
+  "event_view_age_p99": 1.4572,
+  "alerts": {
+   "total": 7,
+   "during_event": 7,
+   "no_event": 0,
+   "time_to_alert_avg": 5.3725,
+   "cameras_alerted": 4
+  },
+  "trial": 3,
+  "run_dir": "results/raw/20261126-180631-bench-naive-6cam-t3"
+ },
+ {
+  "run": "20261126-180747-bench-content-6cam-t3",
+  "policy": "content",
+  "cameras": 6,
+  "detect": {
+   "requests": 972,
+   "status": {
+    "ok": 972
+   },
+   "done": 972,
+   "lat_p50": 0.0876,
+   "lat_p99": 0.2183,
+   "lat_max": 0.3512,
+   "event_lat_p50": 0.0889,
+   "event_lat_p99": 0.1856,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 95,
+   "status": {
+    "ok": 95
+   },
+   "done": 95,
+   "lat_p50": 0.1175,
+   "lat_p99": 0.2088,
+   "lat_max": 0.2088,
+   "event_lat_p50": 0.1164,
+   "event_lat_p99": 0.2086,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.4,
+  "detect_per_s": 24.64,
+  "view_age_p50": 0.262,
+  "view_age_p99": 4.2399,
+  "event_view_age_p50": 0.2428,
+  "event_view_age_p99": 4.5425,
+  "alerts": {
+   "total": 3,
+   "during_event": 3,
+   "no_event": 0,
+   "time_to_alert_avg": 5.419999999999999,
+   "cameras_alerted": 3
+  },
+  "trial": 3,
+  "run_dir": "results/raw/20261126-180747-bench-content-6cam-t3"
+ },
+ {
+  "run": "20261126-180856-bench-naive-8cam-t3",
+  "policy": "naive",
+  "cameras": 8,
+  "detect": {
+   "requests": 3088,
+   "status": {
+    "ok": 3088
+   },
+   "done": 3088,
+   "lat_p50": 1.3036,
+   "lat_p99": 1.7619,
+   "lat_max": 1.8102,
+   "event_lat_p50": 1.3483,
+   "event_lat_p99": 1.7722,
+   "met_rate": 0.0003238341968911917,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 320,
+   "status": {
+    "ok": 253,
+    "lost": 67
+   },
+   "done": 253,
+   "lat_p50": 1.2497,
+   "lat_p99": 1.5773,
+   "lat_max": 1.6065,
+   "event_lat_p50": 1.313,
+   "event_lat_p99": 1.5821,
+   "met_rate": 0.70625,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.5,
+  "detect_per_s": 78.09,
+  "view_age_p50": 1.3486,
+  "view_age_p99": 1.8012,
+  "event_view_age_p50": 1.4028,
+  "event_view_age_p99": 1.8071,
+  "alerts": {
+   "total": 6,
+   "during_event": 6,
+   "no_event": 0,
+   "time_to_alert_avg": 8.434999999999999,
+   "cameras_alerted": 4
+  },
+  "trial": 3,
+  "run_dir": "results/raw/20261126-180856-bench-naive-8cam-t3"
+ },
+ {
+  "run": "20261126-180957-bench-content-8cam-t3",
+  "policy": "content",
+  "cameras": 8,
+  "detect": {
+   "requests": 1325,
+   "status": {
+    "ok": 1325
+   },
+   "done": 1325,
+   "lat_p50": 0.0846,
+   "lat_p99": 0.1877,
+   "lat_max": 0.2538,
+   "event_lat_p50": 0.0863,
+   "event_lat_p99": 0.175,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "classify": {
+   "requests": 114,
+   "status": {
+    "ok": 114
+   },
+   "done": 114,
+   "lat_p50": 0.0988,
+   "lat_p99": 0.1854,
+   "lat_max": 0.2488,
+   "event_lat_p50": 0.0987,
+   "event_lat_p99": 0.2488,
+   "met_rate": 1.0,
+   "faults": 0,
+   "fault_ms_avg": 0.0
+  },
+  "duration_s": 39.9,
+  "detect_per_s": 33.24,
+  "view_age_p50": 0.2531,
+  "view_age_p99": 4.4393,
+  "event_view_age_p50": 0.244,
+  "event_view_age_p99": 4.8416,
+  "alerts": {
+   "total": 5,
+   "during_event": 5,
+   "no_event": 0,
+   "time_to_alert_avg": 6.865,
+   "cameras_alerted": 4
+  },
+  "trial": 3,
+  "run_dir": "results/raw/20261126-180957-bench-content-8cam-t3"
+ }
+]

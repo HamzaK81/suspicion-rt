@@ -13,13 +13,17 @@ DEFAULTS = {
     "cameras": [],
     # "content" = the content-aware runtime; "naive" = fixed-rate FIFO baseline.
     "policy": "content",
-    # Stage 0: frame-difference motion gate, computed on the CPU in each camera process.
-    # motion is the fraction of pixels that changed. Below motion_threshold a cold camera
-    # is skipped (heartbeat detection only); above motion_wake it is promoted to warm.
-    "gate": {"enabled": True, "motion_threshold": 0.004, "motion_wake": 0.03},
+    # Stage 0: frame-difference motion gate, computed on the CPU in each camera process
+    # (camera.MotionGate: change vs the frame 0.2 s earlier, peak held ~0.5 s). Below
+    # motion_threshold a cold camera is skipped (heartbeat detection only); above
+    # motion_wake it is promoted to warm. Measured on the UCF-Crime clips (2026-11-26):
+    # >=0.004 on 83% of crime frames vs 44% of normal; >=0.015 on 43% vs 14%.
+    "gate": {"enabled": True, "motion_threshold": 0.004, "motion_wake": 0.015},
     # Per-level analysis rates and deadlines (seconds) for the content-aware policy.
     "levels": {
-        "cold": {"detect_period": 1.0, "detect_deadline": 1.0, "idle_period": 3.0},
+        # idle_period: heartbeat detection for a gated (motionless) cold camera. It bounds
+        # how stale a camera can get when a crime barely moves (e.g. the night vandalism clip).
+        "cold": {"detect_period": 1.0, "detect_deadline": 1.0, "idle_period": 1.5},
         "warm": {"detect_period": 0.2, "detect_deadline": 0.4,
                  "classify_period": 2.0, "classify_deadline": 2.0},
         "hot": {"detect_period": 0.1, "detect_deadline": 0.25,
