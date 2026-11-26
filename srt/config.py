@@ -35,8 +35,12 @@ DEFAULTS = {
     # alert / alert_consecutive come from scripts/calibrate.py on the 11 UCF-Crime clips
     # (2026-11-26): two consecutive scores >= 0.84 was the only setting with no false
     # alarm on any normal clip at either sampling phase (2-3 of 6 crimes alerted).
+    # alert_min_gap_s: the two scores must be >= 0.5 s apart. Without it, the immediate
+    # re-classification when a camera escalates counted one spike twice (3 false alarms
+    # in 13 live runs, all one normal clip); replaying those runs with it gave 0.
     "threat": {"warm": 0.25, "hot": 0.5, "hysteresis": 0.08, "half_life_s": 3.0,
-               "alert": 0.84, "alert_consecutive": 2, "alert_cooldown_s": 8.0},
+               "alert": 0.84, "alert_consecutive": 2, "alert_min_gap_s": 0.5,
+               "alert_cooldown_s": 8.0},
     "scheduler": {"max_inflight": 2, "max_batch": 8, "prefetch": True,
                   "shed_high": 0.85, "shed_low": 0.6, "shed_max": 6.0},
     "gpu": {"device": "auto", "pager": "lru", "vram_budget_mb": 3000,

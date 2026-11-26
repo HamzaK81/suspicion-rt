@@ -79,6 +79,7 @@ class Cam:
         self.last_alert = -1e9
         self.alert_until = 0.0
         self.alert_streak = 0
+        self.streak_t = -1e9                  # when the last score counted towards the streak
         self.recent = collections.deque()     # (t, kind, latency, met)
 
     def decay(self, now, half_life):
@@ -267,8 +268,13 @@ class Scheduler:
         self.cls_w.writerow([_r(now), cam.idx, cam.level, self.policy, int(int(bus.hu[H_SOURCE]) != 0),
                              _r(p_crime, 3), top, json.dumps({k: round(v, 4) for k, v in peak.items()})])
         # A real crime keeps scoring high; a false alarm is usually one spike. Alert only
-        # after `alert_consecutive` classifications in a row reach the threshold.
-        cam.alert_streak = cam.alert_streak + 1 if p_crime >= self.th["alert"] else 0
+        # after `alert_consecutive` classifications in a row reach the threshold, counting
+        # only scores at least `alert_min_gap_s` apart: escalating a camera re-classifies it
+        # ~0.1 s later on almost the same frames, and that is not a second look.
+        if p_crime < self.th["alert"]:
+            cam.alert_streak = 0
+        elif now - cam.streak_t >= self.th.get("alert_min_gap_s", 0.0):
+            cam.alert_streak, cam.streak_t = cam.alert_streak + 1, now
         if (cam.alert_streak >= self.th.get("alert_consecutive", 1)
                 and now - cam.last_alert > self.th["alert_cooldown_s"]):
             cam.last_alert, cam.alert_until = now, now + 4.0
