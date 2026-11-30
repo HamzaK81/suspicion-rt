@@ -59,7 +59,8 @@ bash scripts/wsl_run.sh python -m srt.run --config configs/demo.yaml
 
 Open http://localhost:8000. From the dashboard you can:
 - switch between the naive and content-aware policies
-- trigger an event clip on one camera, or on all cameras at once (surge)
+- **Show a crime…**: play a chosen crime clip on one camera and follow it in a focus panel that shows each identification stage live (motion filter, detector, threat level, classifier, alert), with a chart of threat and crime score against the annotated crime time. Clicking any camera image opens it there too.
+- play a crime clip on one camera (tile button), or on all cameras at once (surge)
 - kill any process and watch the supervisor restart it
 
 Useful flags:

@@ -5,6 +5,7 @@ from the scheduler's seqlock snapshot. Its only writes are a control ring to
 the scheduler (policy switch), the trigger counters in the bus headers (start
 an event clip) and kill(2) for fault injection.
 """
+import csv
 import json
 import os
 import signal
@@ -16,8 +17,9 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, Response, StreamingResponse
 
+from . import config as cfgmod
 from . import osctl
-from .framebus import H_TRIGGER, H_TRIGGER_ARG, FrameBus
+from .framebus import H_EVENT_START, H_SOURCE, H_TRIGGER, H_TRIGGER_ARG, FrameBus
 from .ipc import MsgRing, SeqlockBlob
 from .proctable import ProcTable
 
@@ -26,6 +28,30 @@ CLASS_COLORS = {0: (90, 220, 90), 34: (40, 40, 255), 43: (40, 40, 255), 76: (40,
 NAMES = {0: "person", 2: "car", 3: "motorbike", 5: "bus", 7: "truck", 24: "backpack",
          26: "handbag", 34: "bat", 43: "knife", 76: "scissors"}
 STATIC = os.path.join(os.path.dirname(__file__), "static")
+
+
+def event_clips(cfg):
+    """Each camera's crime clips, with the crime's annotated start and end (seconds into
+    the clip) from a clips.csv next to the clips or one level up, when there is one."""
+    rows, seen = {}, set()
+    out = []
+    for cam in cfg["cameras"]:
+        clips = []
+        for p in cam.get("events", []):
+            path = cfgmod.resolve(p)
+            for d in (os.path.dirname(path), os.path.dirname(os.path.dirname(path))):
+                f = os.path.join(d, "clips.csv")
+                if f not in seen and os.path.exists(f):
+                    seen.add(f)
+                    with open(f, newline="") as fh:
+                        rows.update({r["file"]: r for r in csv.DictReader(fh)})
+            name = os.path.basename(path)
+            r = rows.get(name, {})
+            num = lambda k: float(r[k]) if r.get(k) else None
+            clips.append({"file": name, "crime": r.get("category") or name.split("_")[0].capitalize(),
+                          "start": num("event_start_s"), "end": num("event_end_s")})
+        out.append(clips)
+    return out
 
 
 def build_app(ctx, slot):
@@ -95,11 +121,22 @@ def build_app(ctx, slot):
     def get_state():
         return Response(state["raw"], media_type="application/json")
 
+    clips = event_clips(cfg)
+
     @app.get("/api/config")
     def get_config():
         return {"cameras": [c.get("name", f"cam{i}") for i, c in enumerate(cfg["cameras"])],
                 "events": [len(c.get("events", [])) for c in cfg["cameras"]],
+                "clips": clips, "gate": cfg["gate"], "threat": cfg["threat"],
                 "procs": ctx["procs"], "frame": fc, "run_dir": ctx["run_dir"]}
+
+    @app.get("/api/clip/{i}")
+    def clip_progress(i: int):
+        """Which crime clip camera i is playing (0 = normal footage) and how far in it is."""
+        if not 0 <= i < len(buses):
+            raise HTTPException(404)
+        k = int(buses[i].hu[H_SOURCE])
+        return {"playing": k, "elapsed": round(time.monotonic() - float(buses[i].hf[H_EVENT_START]), 2) if k else None}
 
     @app.get("/frame/{i}.jpg")
     def frame(i: int):
@@ -134,10 +171,11 @@ def build_app(ctx, slot):
         bus.hu[H_TRIGGER] = int(bus.hu[H_TRIGGER]) + 1
 
     @app.post("/api/trigger/{i}")
-    def trigger_one(i: int):
+    def trigger_one(i: int, clip: int = 0):
+        """Play a crime clip on camera i: `clip` is 1-based, 0 rotates through its clips."""
         if not 0 <= i < len(buses):
             raise HTTPException(404)
-        trigger(i)
+        trigger(i, clip)
         return {"ok": True}
 
     @app.post("/api/surge")

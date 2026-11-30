@@ -71,6 +71,32 @@
   .ok { color: var(--ok); } .bad { color: var(--hot); }
   .tag { font-size: var(--fs-s); padding: 1px 6px; border-radius: 4px; background: var(--panel-2); }
   .tag.res { background: #12361f; color: var(--ok); }
+  select.act { max-width: 240px; }
+  .left { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .tile img { cursor: zoom-in; }
+  .focus { border-color: var(--accent); }
+  .focus .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .focus .head h2 { margin: 0; font-size: var(--fs-l); text-transform: none; letter-spacing: 0; color: var(--text); }
+  .fgrid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 16px; }
+  @media (max-width: 900px) { .fgrid { grid-template-columns: minmax(0, 1fr); } }
+  .fgrid img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #000; border-radius: 6px; }
+  .clipline { margin-top: 8px; }
+  .clipline .crime { color: var(--hot); font-weight: 600; }
+  .stages { display: grid; gap: 12px; align-content: start; }
+  .stage .sh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .stage .sh .nm { font-weight: 600; }
+  .stage .sh .where { color: var(--muted); font-size: var(--fs-s); }
+  .num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; margin-right: 6px;
+         background: var(--panel-2); color: var(--muted); font-style: normal; font-size: var(--fs-s); font-weight: 700; }
+  .stage.on .num { background: var(--accent); color: #06121f; }
+  .stage.fire .num { background: var(--hot); color: #fff; }
+  .meter { position: relative; height: 8px; background: var(--panel-2); border-radius: 4px; margin: 6px 0 4px; }
+  .meter i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+  .stage.fire .meter i { background: var(--hot); }
+  .meter b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--muted); }
+  .verdict { font-size: var(--fs-l); font-weight: 700; margin-top: 4px; }
+  .stage.fire .verdict { color: var(--hot); }
+  #fchart { height: 120px; margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -81,6 +107,7 @@
     <button data-p="content">Content-aware</button>
   </div>
   <button class="act" id="surge">Surge: event on every camera</button>
+  <select class="act" id="crime" aria-label="Play a crime clip on one camera and follow it"><option value="">Show a crime…</option></select>
   <div class="chips">
     <span class="chip">GPU busy <b id="c-busy">–</b></span>
     <span class="chip">shed <b id="c-shed">–</b></span>
@@ -90,7 +117,37 @@
   </div>
 </header>
 <main>
+  <div class="left">
+  <section class="card focus" id="focus" hidden>
+    <div class="head"><h2 id="f-title">–</h2><button class="act" id="f-close">Close</button></div>
+    <div class="fgrid">
+      <div>
+        <img id="fimg" alt="focused camera" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+        <div class="small clipline" id="f-clip">–</div>
+        <canvas id="fchart"></canvas>
+        <div class="legend">
+          <span><i style="background:#5a1f24;height:8px"></i>crime on screen (ground truth)</span>
+          <span><i style="background:#f0a020"></i>threat</span>
+          <span><i style="background:#ff4d4d"></i>classifier crime score</span>
+          <span><i style="background:#8b95a1"></i>alert line</span>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage" id="sg1"><div class="sh"><span class="nm"><i class="num">1</i>Motion filter</span><span class="where">CPU · every frame</span></div>
+          <div class="meter"><i id="m1"></i><b id="k1a"></b><b id="k1b"></b></div><div class="small" id="t1">–</div></div>
+        <div class="stage" id="sg2"><div class="sh"><span class="nm"><i class="num">2</i>Object detector (YOLO11n)</span><span class="where" id="w2">GPU</span></div>
+          <div class="meter"><i id="m2"></i></div><div class="small" id="t2">–</div></div>
+        <div class="stage" id="sg3"><div class="sh"><span class="nm"><i class="num">3</i>Threat level (scheduler)</span><span class="where" id="w3">–</span></div>
+          <div class="meter"><i id="m3"></i><b id="k3a"></b><b id="k3b"></b></div><div class="small" id="t3">–</div></div>
+        <div class="stage" id="sg4"><div class="sh"><span class="nm"><i class="num">4</i>Crime classifier (X-CLIP)</span><span class="where">GPU · warm/hot only</span></div>
+          <div class="meter"><i id="m4"></i><b id="k4"></b></div><div class="small" id="t4">–</div></div>
+        <div class="stage" id="sg5"><div class="sh"><span class="nm"><i class="num">5</i>Alert</span><span class="where">2 scores in a row</span></div>
+          <div class="verdict" id="t5">–</div><div class="small" id="t5b"></div></div>
+      </div>
+    </div>
+  </section>
   <section id="grid"></section>
+  </div>
   <aside>
     <div class="card">
       <h2>Latency, last 2 minutes</h2>
@@ -123,12 +180,19 @@ const ms = (s) => s == null ? "–" : (s * 1000).toFixed(0) + " ms";
 const post = (url) => fetch(url, { method: "POST" }).catch(() => {});
 let cfg = null;
 const hist = [];
+// Focus panel: one camera, large, with its identification stages live.
+let focus = null, fclip = null, alertMark = null;
+const fhist = [];
+const MOTION_FULL = 0.05;   // motion score that fills the stage-1 meter
+const pct = (v) => Math.round(Math.max(0, Math.min(1, v)) * 100) + "%";
+const alertKey = (a) => a ? `${a.wall}|${a.label}|${a.p}` : null;
+const lastAlert = (s, name) => (s.alerts || []).filter((a) => a.cam === name).pop();
 
 async function init() {
   cfg = await (await fetch("/api/config")).json();
   $("grid").innerHTML = cfg.cameras.map((name, i) => `
     <div class="tile" id="tile${i}">
-      <img id="img${i}" src="/frame/${i}.jpg" alt="${esc(name)}">
+      <img id="img${i}" src="/frame/${i}.jpg" alt="${esc(name)}" title="Click to follow this camera" onclick="focusOn(${i})">
       <div class="meta">
         <div class="row"><span class="name">${esc(name)}</span>
           <span><span class="pill ev" id="ev${i}" hidden>event playing</span> <span class="pill" id="lvl${i}">COLD</span></span></div>
@@ -136,15 +200,147 @@ async function init() {
         <div class="small" id="st${i}">–</div>
         <div class="small" id="lb${i}">–</div>
         <div class="btns">
-          <button class="act" onclick="post('/api/trigger/${i}')" ${cfg.events[i] ? "" : "disabled"}>Trigger event</button>
+          <button class="act" onclick="post('/api/trigger/${i}')" ${cfg.events[i] ? "" : "disabled"}>Play crime clip</button>
           <button class="act danger" onclick="post('/api/kill/cam${i}')">Kill camera process</button>
         </div>
       </div>
     </div>`).join("");
   document.querySelectorAll("#policy button").forEach((b) => b.onclick = () => post("/api/policy/" + b.dataset.p));
   $("surge").onclick = () => post("/api/surge");
+  const opts = [];
+  (cfg.clips || []).forEach((list, i) => list.forEach((c, k) =>
+    opts.push({ v: `${i}:${k + 1}`, t: `${c.crime} · ${cfg.cameras[i]}` })));
+  opts.sort((a, b) => a.t.localeCompare(b.t));
+  $("crime").insertAdjacentHTML("beforeend", opts.map((o) => `<option value="${o.v}">${esc(o.t)}</option>`).join(""));
+  $("crime").onchange = (e) => {
+    const [i, k] = e.target.value.split(":").map(Number);
+    e.target.value = "";
+    if (Number.isInteger(i)) showCrime(i, k);
+  };
+  $("f-close").onclick = () => { focus = null; $("focus").hidden = true; };
+  const g = cfg.gate || {}, th = cfg.threat || {};
+  const mark = (id, v, full) => { $(id).style.left = `calc(${Math.min(100, 100 * v / full)}% - 1px)`; };
+  mark("k1a", g.motion_threshold ?? 0.004, MOTION_FULL); mark("k1b", g.motion_wake ?? 0.015, MOTION_FULL);
+  mark("k3a", th.warm ?? 0.25, 1); mark("k3b", th.hot ?? 0.5, 1); mark("k4", th.alert ?? 0.84, 1);
   cfg.cameras.forEach((_, i) => pump(i));
+  pumpFocus();
   loop();
+}
+
+function focusOn(i) {
+  if (focus !== i) {
+    fhist.length = 0;
+    fclip = null;
+    alertMark = alertKey(lastState && lastAlert(lastState, cfg.cameras[i]));   // show only newer alerts
+  }
+  focus = i;
+  $("f-title").textContent = `Following: ${cfg.cameras[i]}`;
+  $("focus").hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+let lastState = null;
+function showCrime(i, k) {
+  focusOn(i);
+  fhist.length = 0;
+  fclip = null;
+  alertMark = alertKey(lastState && lastAlert(lastState, cfg.cameras[i]));   // only alerts after this count
+  post(`/api/trigger/${i}?clip=${k}`);
+}
+function pumpFocus() {
+  if (focus == null) { setTimeout(pumpFocus, 300); return; }
+  const img = $("fimg"), t = performance.now();
+  img.onload = () => setTimeout(pumpFocus, Math.max(0, FRAME_MS - (performance.now() - t)));
+  img.onerror = () => setTimeout(pumpFocus, 500);
+  img.src = `/frame/${focus}.jpg?${Date.now()}`;
+}
+
+async function updateFocus(s) {
+  const i = focus, c = s.cams[i];
+  if (!c) return;
+  let p = { playing: 0 };
+  try { p = await (await fetch(`/api/clip/${i}`)).json(); } catch {}
+  if (focus !== i) return;
+  const g = cfg.gate || {}, th = cfg.threat || {};
+  const clip = p.playing ? (cfg.clips[i] || [])[p.playing - 1] : null;
+  if (clip) fclip = clip;              // the clip an alert refers to, even after it has ended
+  // Ground truth: is the annotated crime on screen right now?
+  let onScreen = false, clipText = "Normal footage, looping. Choose a crime from “Show a crime…” to play one here.";
+  if (clip) {
+    const el = p.elapsed ?? 0;
+    let phase = "";
+    if (clip.start != null) {
+      onScreen = el >= clip.start && (clip.end == null || el <= clip.end);
+      phase = el < clip.start ? ` · crime starts in ${(clip.start - el).toFixed(1)} s`
+            : onScreen ? ' · <span class="crime">crime on screen now</span>' : " · crime over";
+    }
+    clipText = `Playing <b>${esc(clip.crime)}</b> clip (${esc(clip.file)}) · ${el.toFixed(1)} s in${phase}`;
+  }
+  $("f-clip").innerHTML = clipText;
+
+  const sig = c.signals || {}, cold = c.level === "cold";
+  const stage = (n, on, fire) => { $("sg" + n).className = "stage" + (fire ? " fire" : on ? " on" : ""); };
+  // 1. motion filter
+  const thr = g.motion_threshold ?? 0.004, wake = g.motion_wake ?? 0.015;
+  $("m1").style.width = pct(c.motion / MOTION_FULL);
+  $("t1").innerHTML = `motion <b>${(c.motion * 100).toFixed(1)}%</b> of the picture changed · ` +
+    (c.motion >= wake ? "strong movement: wakes the camera" : c.motion >= thr ? "movement: worth analysing" : "still: skipped to save the GPU");
+  stage(1, c.motion >= thr, false);
+  // 2. detector
+  $("w2").textContent = `GPU · ${c.det_rate} runs/s`;
+  $("m2").style.width = pct(c.det_threat);
+  $("t2").innerHTML = `<b>${sig.people ?? 0}</b> ${sig.people === 1 ? "person" : "people"} · speed <b>${sig.speed ?? 0}</b> · closeness <b>${sig.close ?? 0}</b>` +
+    (sig.weapon ? ' · <span class="bad">weapon</span>' : "") + ` · detector threat <b>${(c.det_threat ?? 0).toFixed(2)}</b>`;
+  stage(2, (sig.people ?? 0) > 0, sig.weapon);
+  // 3. threat level
+  $("w3").textContent = `${c.level.toUpperCase()} · ${c.det_rate} detections/s`;
+  $("m3").style.width = pct(c.threat);
+  $("t3").innerHTML = `threat <b>${c.threat.toFixed(2)}</b> · ` + (c.level === "hot" ? "HOT: detector 10×/s, classifier every second"
+    : c.level === "warm" ? "WARM: detector 5×/s, classifier every 2 s" : "COLD: checked about once a second, no classifier");
+  stage(3, !cold, c.level === "hot");
+  // 4. classifier
+  $("m4").style.width = pct(c.p_crime);
+  $("t4").innerHTML = cold && !c.p_crime ? "not running: the camera is COLD"
+    : `crime score <b>${(c.p_crime * 100).toFixed(0)}%</b> · looks like: <b>${esc(c.label)}</b>${cold ? " (last score; paused while COLD)" : ""}`;
+  stage(4, !cold, c.p_crime >= (th.alert ?? 0.84));
+  // 5. alert
+  const a = lastAlert(s, cfg.cameras[i]);
+  const fresh = a && alertKey(a) !== alertMark;
+  let v = "No alert", vb = "";
+  if (c.alert || fresh) {
+    v = `${c.alert || clip ? "ALERT" : "Last alert"} · ${esc((a || c).label)} ${((a ? a.p : c.p_crime) * 100).toFixed(0)}%`;
+    if (a && a.since_event != null) {
+      const after = fclip && fclip.start != null ? ` · ${(a.since_event - fclip.start).toFixed(1)} s after the crime began` : "";
+      vb = `${a.since_event} s into the clip${after}`;
+    }
+  } else if (clip) {
+    v = "Watching…";
+    vb = `an alert needs 2 crime scores ≥ ${Math.round((th.alert ?? 0.84) * 100)}% in a row, at least ${th.alert_min_gap_s ?? 0.5} s apart`;
+  }
+  $("t5").innerHTML = v; $("t5b").innerHTML = vb;
+  stage(5, !!clip, c.alert || fresh);
+
+  fhist.push({ t: s.t, threat: c.threat, p: cold && !c.p_crime ? null : c.p_crime, crime: onScreen });
+  while (fhist.length && s.t - fhist[0].t > 45) fhist.shift();
+  drawFocus(th.alert ?? 0.84);
+}
+
+function drawFocus(alertLine) {
+  const cv = $("fchart"), dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  if (fhist.length < 2) return;
+  const t1 = fhist[fhist.length - 1].t, t0 = t1 - 45, L = 30, B = 14;
+  const x = (t) => L + (W - L - 4) * (t - t0) / 45, y = (v) => (H - B) - (H - B - 6) * v;
+  g.fillStyle = "#5a1f24";
+  fhist.forEach((h, i) => { if (h.crime && i > 0) g.fillRect(x(fhist[i - 1].t), 0, x(h.t) - x(fhist[i - 1].t) + 1, H - B); });
+  g.strokeStyle = "#2a313a"; g.fillStyle = "#8b95a1"; g.font = "11px system-ui"; g.lineWidth = 1;
+  [0, 0.5, 1].forEach((v) => { g.beginPath(); g.moveTo(L, y(v)); g.lineTo(W, y(v)); g.stroke(); g.fillText(v.toFixed(1), 2, y(v) + 3); });
+  g.fillText("-45 s", L, H - 2); g.fillText("now", W - 22, H - 2);
+  g.setLineDash([4, 4]); g.strokeStyle = "#8b95a1"; g.beginPath(); g.moveTo(L, y(alertLine)); g.lineTo(W, y(alertLine)); g.stroke(); g.setLineDash([]);
+  const line = (key, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); let on = false;
+    fhist.forEach((h) => { const v = h[key]; if (v == null) { on = false; return; } on ? g.lineTo(x(h.t), y(v)) : g.moveTo(x(h.t), y(v)); on = true; }); g.stroke(); };
+  line("threat", "#f0a020"); line("p", "#ff4d4d");
 }
 
 // Each tile asks for its next frame only when the previous one has arrived, so a
@@ -165,6 +361,8 @@ async function tick() {
   let s;
   try { s = await (await fetch("/api/state")).json(); } catch { return; }
   if (!s.cams) return;
+  lastState = s;
+  if (focus != null) updateFocus(s).catch(() => {});
   $("sub").textContent = `${s.gpu?.device ?? "…"} · ${s.gpu_ready ? "running" : "loading models…"}`;
   document.querySelectorAll("#policy button").forEach((b) => b.classList.toggle("on", b.dataset.p === s.policy));
   $("c-busy").textContent = Math.round(s.gpu_busy * 100) + "%";
