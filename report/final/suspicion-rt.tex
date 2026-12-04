@@ -1,0 +1,194 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../../results/figures/}}
+\newcommand{\pending}[1]{\textcolor{red!70!black}{[\emph{#1}]}}
+
+\begin{document}
+
+\title{suspicion-rt: A Content-Aware, Attack-Resilient Runtime for Real-Time Crime Detection on a Single Laptop GPU}
+
+\author{\IEEEauthorblockN{Hamza Khurram, Aleena Sikandar, Aimen Asim}
+\IEEEauthorblockA{CS/CE 232/324 Operating Systems, Habib University, Karachi\\
+Code and data: github.com/HamzaK81/suspicion-rt}}
+
+\maketitle
+
+\begin{abstract}
+Video surveillance is a security control: it is only useful if an alert reaches a human while a crime is still in progress. We ask how a multi-model AI pipeline can detect criminal activity from surveillance feeds in real time, and treat the question as a systems-security problem: several camera feeds and two neural networks compete for one 6\,GB laptop GPU, and both crimes on camera and attacks on the monitoring system itself (event floods, resource exhaustion, crashes) threaten timely alerts. We built \emph{suspicion-rt}, a runtime that defends detection timeliness and availability with operating-system mechanisms: process isolation, zero-copy shared-memory IPC, demand paging of models in GPU memory, a threat-driven earliest-deadline-first scheduler with load shedding, and a self-healing supervisor. On real UCF-Crime footage with 8 cameras under a simultaneous-crime flood, it meets 100\% of detection deadlines where a fixed-rate baseline meets 0\%, keeps p99 detection latency at 0.30\,s versus 2.39\,s with 40\% of the GPU work, and recovers crashed components in 2--30\,s without losing the other feeds. Its worst-case freshness for not-yet-flagged cameras is still worse than the baseline; we explain why and how we will fix it.
+\end{abstract}
+
+\begin{IEEEkeywords}
+surveillance security, real-time systems, GPU scheduling, demand paging, availability, video anomaly detection
+\end{IEEEkeywords}
+
+\section{Introduction}
+A camera network is a physical intrusion-detection system. Like any detection system, its value is measured by time to detect, availability and false-alarm rate, and like any system it can be overloaded or attacked. Modern pipelines detect crime with neural networks such as object detectors and video-language models, trained and evaluated on datasets like UCF-Crime~\cite{ucfcrime}. Running such models on many feeds at once is where real-time detection fails: the models compete for one GPU, and a burst of activity on many cameras---whether a coordinated incident or a deliberate flood---delays every alert.
+
+\textbf{Research question.} How can a multi-model AI pipeline be designed to autonomously detect criminal activity from surveillance feeds in real time? For one camera, the time from a crime appearing on screen to an alert is
+\begin{equation}
+T_{\text{alert}} = T_{\text{decode}} + T_{\text{wait}} + \sum_{s \in \text{stages}} \left(T_{\text{load},s} + T_{\text{infer},s}\right),
+\label{eq:talert}
+\end{equation}
+where $T_{\text{wait}}$ is queueing behind other cameras' work and $T_{\text{load},s}$ is zero when stage $s$'s model is resident in GPU memory and $S_m/B$ otherwise (model size over host-to-GPU bandwidth): a \emph{model page fault}. With $N$ cameras on one GPU, $T_{\text{wait}}$ grows with load, so who gets the GPU, when, and which models are resident are the decisive engineering choices. These are scheduling and memory-management decisions---the domain of operating systems.
+
+\textbf{Research objectives.}
+\emph{RO1}: show that content-aware, deadline-driven GPU scheduling, not faster hardware, is the primary lever for meeting detection deadlines across $N$ cameras.
+\emph{RO2}: show that demand paging of models in GPU memory (LRU eviction with prefetch) avoids model page faults on the alert path within a fixed memory budget.
+\emph{RO3}: show that process-level isolation with a heartbeat supervisor contains component failures and restores service without restarting the system.
+\emph{RO4}: characterise the accuracy ceiling of a zero-shot video classifier (X-CLIP~\cite{xclip}) with a YOLO11 detector~\cite{yolo11} as the workload.
+
+\textbf{Hypotheses.}
+\emph{H1}: under a simultaneous-crime flood on 8 cameras, content-aware scheduling meets $\geq$95\% of detection deadlines where a fixed-rate FIFO baseline meets 0\%.
+\emph{H2}: shedding classification before detection under load reduces p99 view age of crime cameras at 4--8 cameras.
+\emph{H3}: paging keeps resident model memory at $\leq$500\,MB while cameras are calm and $\leq$5.5\,GB under a flood.
+
+\textbf{Contributions.} (1)~A threat model for real-time surveillance (Section~\ref{sec:threat}); (2)~suspicion-rt, a runtime that maps each threat to an OS mechanism (Section~\ref{sec:design}); (3)~an evaluation on real crime footage against a controlled baseline, with five named findings (Sections~\ref{sec:results}--\ref{sec:discussion}).
+
+\section{Threat Model and Security Requirements}
+\label{sec:threat}
+\textbf{Assets.} The asset is a \emph{timely, trustworthy alert}: a crime is reported while it is happening (timeliness), the monitoring keeps running (availability), and alerts are believable (integrity: few false alarms).
+
+\textbf{Threats.} \emph{T1} Crime on camera: the event to detect, typically only seconds long. \emph{T2} Event flood: many cameras show activity at once (a coordinated incident or a deliberate distraction), saturating the GPU---a denial-of-service on detection. \emph{T3} Co-resident resource exhaustion: another process on the host competes for CPU, memory or GPU. \emph{T4} Feed loss or tampering: a camera stream drops, freezes or is replaced. \emph{T5} Component crash or hang, accidental or induced.
+Adversarial inputs against the models themselves and network attacks on camera links are out of scope.
+
+\textbf{Requirements.} \emph{S1 timeliness}: per-request detection deadlines of 0.25--1\,s depending on suspicion. \emph{S2 availability}: a failed component is restored automatically and the other feeds keep being analysed. \emph{S3 integrity}: zero false alarms on normal footage at the chosen alert threshold. \emph{S4 graceful degradation}: under overload, quiet cameras degrade before suspicious ones. Table~\ref{tab:map} maps threats to mechanisms.
+
+\begin{table}[t]
+\centering
+\caption{Threats, defending mechanisms and evidence.}
+\label{tab:map}
+\small
+\begin{tabular}{@{}p{0.85cm}p{3.6cm}p{3.0cm}@{}}
+\toprule
+Threat & Mechanism (OS concept) & Evidence \\
+\midrule
+T1 & Threat levels + EDF deadlines (MLFQ-like) & alerts 0.5--0.8\,s after onset \\
+T2 & Load shedding, batching, late binding & 100\% deadlines at 8 cams \\
+T2 & Demand paging + prefetch & 0 blocking page faults \\
+T3 & Process isolation, CPU affinity/priority & \pending{planned: G2} \\
+T4 & No-signal detection, reconnect & \pending{planned: G3} \\
+T5 & Heartbeat supervisor, crash-safe rings & camera 2\,s, GPU 30\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Related Work}
+\textbf{Video-analytics runtimes.} Nexus~\cite{nexus} batches and places DNN video analysis across a GPU cluster; VideoEdge~\cite{videoedge} trades accuracy for resources across camera, edge and cloud tiers; RECL~\cite{recl} schedules continuous retraining; MadEye~\cite{madeye} adapts camera configurations to boost live-analytics accuracy. All optimise accuracy per unit of resource on clusters or multi-tier deployments; none targets alert deadlines on a single device or reasons about attacks on the pipeline.
+
+\textbf{Multi-tenant GPU scheduling.} REEF~\cite{reef} preempts best-effort DNN kernels in microseconds to serve real-time inference; TGS~\cite{tgs} shares GPUs transparently across containers; Orion~\cite{orion} interleaves kernels by interference; USHER~\cite{usher} avoids interference when placing and batching models; XSched~\cite{xsched} adds preemptive scheduling across accelerator types; LithOS~\cite{lithos} proposes a GPU operating system with fine-grained scheduling and resource management. These share one GPU between jobs but prioritise by job class or service-level objective. suspicion-rt prioritises by \emph{what each camera shows} and pages models in and out of a fixed memory budget.
+
+\textbf{Surveillance anomaly detection.} UCF-Crime~\cite{ucfcrime} established weakly supervised crime detection; VadCLIP~\cite{vadclip} adapts vision-language models to it, and LAVAD~\cite{lavad} detects anomalies training-free with language models. These are model papers evaluated offline. We take such models as the workload and contribute the runtime that schedules, pages and supervises them live.
+
+\section{Design}
+\label{sec:design}
+suspicion-rt runs as 10 Linux processes (code in \texttt{srt/}). A \emph{supervisor} creates all shared memory, starts the others and restarts any that die or stop sending heartbeats (T5). Each \emph{camera process} decodes one feed at real-time pace, letterboxes frames to $640\times360$, and computes a CPU motion score; a crash affects only that feed. Frames are published on a \emph{frame bus}: a POSIX shared-memory ring of 64 slots per camera with a per-slot seqlock, so readers copy a frame in place and detect torn reads without locks (about 125\,MB/s for 6 cameras would otherwise be serialised). A single \emph{GPU worker} owns CUDA and runs YOLO11n (stage~1) and X-CLIP (stage~2). The \emph{scheduler} and GPU worker talk over two lock-free single-producer/single-consumer rings that survive either side restarting. A \emph{dashboard} only reads a seqlock-protected state snapshot, so observers cannot slow detection.
+
+\textbf{Detection cascade.} Stage~0 compares each frame with the one 0.2\,s earlier (real CCTV repeats frames; see F2) and holds the peak for 0.5\,s. Stage~1 detects people, vehicles, bags and weapon-like objects; an IoU tracker yields speed in body-heights per second and pairwise closeness. Detector threat is $\theta_d = 0.15m + 0.35v + 0.35c + 0.8w$ (motion, speed, closeness, weapon; capped at 1). Stage~2 scores 8 frames spanning 1.6\,s against one text prompt per crime type and five normal prompts; the crime score is $p = s_\text{crime}/(s_\text{crime}+s_\text{normal})$ using each label's best prompt, and $\theta_c=\max(0,(p-0.6)/0.4)$.
+
+\textbf{Scheduling (T1, T2).} Threat $\theta=\max(\theta_d,\theta_c)$ rises instantly and halves every 3\,s. It sets a level, with 0.08 hysteresis: COLD ($\theta<0.25$: one detection/s, 1\,s deadline, no classifier), WARM ($\geq0.25$: 5/s, 0.4\,s, classifier every 2\,s) and HOT ($\geq0.5$: 10/s, 0.25\,s, classifier every 1\,s)---a multilevel feedback queue driven by content. Promotion takes effect immediately (priority boost). Requests are served earliest-deadline-first, batched up to 8, and bound to the newest frame at dispatch. Under overload the scheduler sheds: every 0.5\,s, if the GPU is $>$85\% busy, COLD and WARM periods stretch by $1.25\times$ (to at most $6\times$); below 60\% they recover. HOT cameras are never slowed (S4). An alert needs two crime scores $\geq0.84$ at least 0.5\,s apart (S3).
+
+\textbf{Memory (T2).} GPU memory is treated as physical memory and models as pages. Each model's weights live in one pinned host region and load with one bulk copy (3.35\,GB/s pinned vs 2.69\,GB/s pageable). The 5\,MB detector is wired; the 375\,MB classifier is evicted LRU when idle and \emph{prefetched} when a camera leaves COLD, so $T_\text{load}$ is paid before the first classification needs it.
+
+\textbf{Baseline.} The naive policy runs every camera at 10 detections and 1 classification per second, FIFO, all models resident. Both policies share models, batching, IPC and the GPU worker, so differences come from scheduling and memory management alone.
+
+\section{Evaluation Setup}
+\textbf{Platform.} RTX 4050 laptop GPU (6\,GB), Ubuntu 24.04 on WSL2, on mains power. \textbf{Workload.} 11 trimmed UCF-Crime test clips~\cite{ucfcrime}: 5 normal; robbery, shoplifting, stealing, fighting, assault, vandalism, with annotated crime times. Each camera loops a normal clip.
+\textbf{Stress generations.} \emph{G1 flood} (T2): at $t=10$\,s and $25$\,s every camera switches to a crime clip at once. \emph{G2 hostile host} (T3) and \emph{G3 feed failure} (T4) are \pending{planned for the final experiments}.
+\textbf{Trials.} $\{2,4,6,8\}$ cameras $\times$ \{naive, content\} $\times$ 3 trials of 40\,s = 24 runs.
+\textbf{Metrics.} Detection latency (capture to result) and deadlines met; \emph{view age}, the age of a camera's newest analysed frame sampled every 100\,ms (policy-independent staleness), for crime cameras and, as the collateral metric, for calm cameras; blocking model page faults; detections per second (GPU work); alerts during and outside crimes.
+
+\section{Results}
+\label{sec:results}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{bench-ucf.pdf}
+\caption{Naive (blue) vs content-aware (orange) under the G1 flood on real UCF-Crime clips; points are means of 3 trials, bars span min--max.}
+\label{fig:results}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Naive $\rightarrow$ content-aware, mean of 3 trials (ms; deadlines in \%).}
+\label{tab:main}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+Cams & Detect p99 & Deadlines & Crime-cam age p50 & p99 \\
+\midrule
+2 & 398 $\rightarrow$ \textbf{207} & 97 $\rightarrow$ \textbf{100} & 120 $\rightarrow$ 141 & 367 $\rightarrow$ 910 \\
+4 & 1173 $\rightarrow$ \textbf{231} & 68 $\rightarrow$ \textbf{99} & 204 $\rightarrow$ 211 & 928 $\rightarrow$ 3208 \\
+6 & 1391 $\rightarrow$ \textbf{260} & 55 $\rightarrow$ \textbf{99} & 242 $\rightarrow$ 246 & 794 $\rightarrow$ 4467 \\
+8 & 2389 $\rightarrow$ \textbf{301} & 0 $\rightarrow$ \textbf{100} & 1891 $\rightarrow$ \textbf{386} & 2800 $\rightarrow$ 4912 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Collateral impact: view age of calm cameras (ms), and model page faults.}
+\label{tab:collateral}
+\small
+\begin{tabular}{@{}rccc@{}}
+\toprule
+Cams & Calm-cam age p50 & p99 & Blocking faults \\
+\midrule
+2 & 128 $\rightarrow$ 165 & 591 $\rightarrow$ 1001 & 0 \\
+4 & 323 $\rightarrow$ 318 & 1356 $\rightarrow$ 1534 & 0 \\
+6 & 688 $\rightarrow$ \textbf{322} & 1549 $\rightarrow$ 1541 & 0 \\
+8 & 1899 $\rightarrow$ \textbf{348} & 2341 $\rightarrow$ \textbf{1813} & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Timeliness under flood (S1, H1).} Table~\ref{tab:main} and Fig.~\ref{fig:results}: content-aware keeps p99 detection latency at 0.21--0.30\,s from 2 to 8 cameras and meets 99--100\% of deadlines. The baseline degrades from 4 cameras and meets 0\% at 8, while doing $2.5\times$ the detections (69/s vs 28/s). H1 is supported.
+
+\textbf{Collateral impact (S4).} Table~\ref{tab:collateral}: at 6--8 cameras calm cameras are also fresher under content-aware (median 348 vs 1899\,ms at 8), because the baseline's backlog delays everyone. At 2 cameras the cost of prioritising shows: calm-camera p99 rises from 0.59 to 1.0\,s.
+
+\textbf{Memory (RO2, H3).} No request in any run waited for a model to load: in every content-aware run the classifier was paged in by prefetch (85--280\,ms, consistent with $S_m/B\approx112$\,ms plus setup in \eqref{eq:talert}) before its first use. Resident model memory is 380\,MB of a 3,000\,MB budget (about 1.6\,GB device total with the CUDA context). H3's flood bound is \pending{not yet measured per run}.
+
+\textbf{Integrity (S3).} Calibrating on all 11 clips (windows every 0.5\,s), the crime score separates crime from normal moderately (AUC 0.65); normal footage scores 0.34 median but reaches 0.83 at its 95th percentile. Two scores $\geq$0.84 was the only rule with zero false alarms on normal clips; it catches robbery, shoplifting and sometimes vandalism and misses stealing and assault. Live, alerts for a shoplifting and a robbery fired 0.5\,s and 0.8\,s after the annotated crime onset.
+
+\textbf{Availability (S2).} Killing a camera process restored its feed in about 2\,s with a new PID; killing the GPU worker paused analysis for about 30\,s (model reload) while all cameras and the dashboard kept running, and shared memory was always torn down cleanly.
+
+\section{Discussion}
+\label{sec:discussion}
+\textbf{F1. Scheduling, not hardware, decides whether detection is timely.} Same GPU, same models: only the policy changed, and deadlines met at 8 cameras went from 0\% to 100\%. For a security control this is the difference between an alert during the crime and one after it.
+
+\textbf{F2. Real CCTV defeats naive motion gating.} Surveillance video is recorded at low frame rates and re-encoded at 30\,fps, so consecutive frames are copies and frame differencing read zero even during fights (median 0.0000), keeping crime cameras COLD. Comparing with the frame 0.2\,s earlier raised the share of crime frames registering motion from about 0\% to 83\% (44\% for normal footage). Synthetic test video never exposed this.
+
+\textbf{F3. Prioritisation trades worst-case freshness.} HOT cameras stay fresh (under 0.2\,s 90\% of the time), but a crime camera not yet flagged waits at the COLD or WARM rate (16--23\% of crime time at 8 cameras, p90 2.2--4.4\,s), and shedding stretches that up to $6\times$. Crime-camera p99 view age is therefore worse than the baseline at 4+ cameras. Because view age depends only on detection while the classifier dominates GPU time, shedding classification before detection (H2) is the fix; an attacker who can keep a camera calm until the last moment is exactly the case this closes.
+
+\textbf{F4. A scheduler artifact undermined alert integrity.} Escalating a camera re-classified it about 0.1\,s later on nearly the same frames, so one spike counted as two scores: 3 false alarms in 13 live runs, all on one normal clip. Requiring the two scores to be $\geq$0.5\,s apart removed all of them on replay (32 of 38 caught crime episodes kept, alerts about 3.5\,s later) and in a live check.
+
+\textbf{F5. The zero-shot model bounds accuracy, not the runtime.} X-CLIP often reacts to the scene rather than the action (a shop looks like shoplifting). Fine-tuning or a training-free detector such as~\cite{lavad} would change the model, not the runtime.
+
+\textbf{Threats to validity.} All runs use WSL2, whose virtualisation adds unmeasured jitter and blocks bare-metal real-time controls. The workload is 11 clips. Power state matters: on battery the GPU throttled so far that models took over 2 minutes to load and latency rose to about 1\,s---availability depends on the platform as well as the software.
+
+\section{Conclusion and Future Work}
+Treating real-time surveillance as a security problem turns its OS mechanisms into defences: deadline-driven scheduling preserves timeliness under a flood, paging keeps the classifier available without faults, isolation and supervision contain crashes, and a strict alert rule protects integrity. On real crime footage, suspicion-rt meets 100\% of detection deadlines at 8 cameras where a fixed-rate baseline meets 0\%. For the final report we will: implement classification-first shedding and test H2; run the G2 hostile-host and G3 feed-failure generations; measure SCHED\_FIFO, CPU affinity and cgroups against default scheduling, on native Linux if possible; and log GPU memory per run to test H3.
+
+\begin{thebibliography}{15}
+\bibitem{ucfcrime} W.~Sultani, C.~Chen, and M.~Shah, ``Real-world anomaly detection in surveillance videos,'' in \emph{Proc. IEEE/CVF CVPR}, 2018.
+\bibitem{xclip} B.~Ni, H.~Peng, M.~Chen, S.~Zhang, G.~Meng, J.~Fu, S.~Xiang, and H.~Ling, ``Expanding language-image pretrained models for general video recognition,'' in \emph{Proc. ECCV}, 2022.
+\bibitem{yolo11} G.~Jocher and J.~Qiu, ``Ultralytics YOLO11,'' 2024. [Online]. Available: https://github.com/ultralytics/ultralytics
+\bibitem{nexus} H.~Shen, L.~Chen, Y.~Jin, L.~Zhao, B.~Kong, M.~Philipose, A.~Krishnamurthy, and R.~Sundaram, ``Nexus: A GPU cluster engine for accelerating DNN-based video analysis,'' in \emph{Proc. ACM SOSP}, 2019.
+\bibitem{videoedge} C.-C.~Hung, G.~Ananthanarayanan, P.~Bod\'{i}k, L.~Golubchik, M.~Yu, P.~Bahl, and M.~Philipose, ``VideoEdge: Processing camera streams using hierarchical clusters,'' in \emph{Proc. IEEE/ACM SEC}, 2018.
+\bibitem{recl} M.~Khani, G.~Ananthanarayanan, K.~Hsieh, J.~Jiang, R.~Netravali, Y.~Shu, M.~Alizadeh, and P.~Bahl, ``RECL: Responsive resource-efficient continuous learning for video analytics,'' in \emph{Proc. USENIX NSDI}, 2023.
+\bibitem{madeye} M.~Wong, M.~Ramanujam, G.~Balakrishnan, and R.~Netravali, ``MadEye: Boosting live video analytics accuracy with adaptive camera configurations,'' in \emph{Proc. USENIX NSDI}, 2024.
+\bibitem{reef} M.~Han, H.~Zhang, R.~Chen, and H.~Chen, ``Microsecond-scale preemption for concurrent GPU-accelerated DNN inferences,'' in \emph{Proc. USENIX OSDI}, 2022.
+\bibitem{tgs} B.~Wu, Z.~Zhang, Z.~Bai, X.~Liu, and X.~Jin, ``Transparent GPU sharing in container clouds for deep learning workloads,'' in \emph{Proc. USENIX NSDI}, 2023.
+\bibitem{orion} F.~Strati, X.~Ma, and A.~Klimovic, ``Orion: Interference-aware, fine-grained GPU sharing for ML applications,'' in \emph{Proc. ACM EuroSys}, 2024.
+\bibitem{usher} S.~S.~Shubha, H.~Shen, and A.~Iyer, ``USHER: Holistic interference avoidance for resource optimized ML inference,'' in \emph{Proc. USENIX OSDI}, 2024.
+\bibitem{xsched} W.~Shen, M.~Han, J.~Liu, R.~Chen, and H.~Chen, ``XSched: Preemptive scheduling for diverse XPUs,'' in \emph{Proc. USENIX OSDI}, 2025.
+\bibitem{lithos} P.~H.~Coppock, B.~Zhang, E.~H.~Solomon, V.~Kypriotis, L.~Yang, B.~Sharma, D.~Schatzberg, T.~C.~Mowry, and D.~Skarlatos, ``LithOS: An operating system for efficient machine learning on GPUs,'' in \emph{Proc. ACM SOSP}, 2025.
+\bibitem{vadclip} P.~Wu, X.~Zhou, G.~Pang, L.~Zhou, Q.~Yan, P.~Wang, and Y.~Zhang, ``VadCLIP: Adapting vision-language models for weakly supervised video anomaly detection,'' in \emph{Proc. AAAI}, 2024.
+\bibitem{lavad} L.~Zanella, W.~Menapace, M.~Mancini, Y.~Wang, and E.~Ricci, ``Harnessing large language models for training-free video anomaly detection,'' in \emph{Proc. IEEE/CVF CVPR}, 2024.
+\end{thebibliography}
+
+\end{document}
